@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Lawyer UI</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+          theme: {
+            extend: {
+              colors: {
+                purple: {
+                  50: '#f5f3ff',
+                  100: '#ede9fe',
+                  200: '#ddd6fe',
+                  700: '#6d28d9',
+                  800: '#5b21b6',
+                  900: '#4c1d95',
+                  950: '#2e1065',
+                }
+              }
+            }
+          }
+        }
+    </script>
+</head>
+<body class="bg-gray-50 text-gray-900 m-0 p-0 min-h-screen">
+<div id="root"></div>
+<script type="module" src="/src/main.jsx"></script>
+</body>
+</html>

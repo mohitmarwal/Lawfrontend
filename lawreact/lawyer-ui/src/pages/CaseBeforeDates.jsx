@@ -1,0 +1,361 @@
+import React, { useState, useEffect } from "react";
+import axiosInstance from "../api/axios";
+
+export default function CaseBeforeDates() {
+  const [targetDate, setTargetDate] = useState("2026-07-10");
+  const [cases, setCases] = useState([]);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+  const [showColVisibility, setShowColVisibility] = useState(false);
+  const [selectedCase, setSelectedCase] = useState(null);
+  const [isEditMode, setIsEditMode] = useState(false);
+
+  const [visibleColumns, setVisibleColumns] = useState({
+    offFileNo: true,
+    regCaseNo: true,
+    partiesName: true,
+    court: true,
+    prevDate: true,
+    nextDate: true,
+    action: true,
+  });
+
+  const [editForm, setEditForm] = useState({});
+
+  useEffect(() => {
+    fetchCasesBeforeDate();
+  }, [targetDate]);
+
+  const fetchCasesBeforeDate = async () => {
+    if (!targetDate) return;
+    try {
+      setLoading(true);
+      setError("");
+      const response = await axiosInstance.get(
+        `/api/cases/next-date-range?start=1970-01-01&end=${targetDate}`
+      );
+      setCases(response.data || []);
+    } catch (err) {
+      console.error("Error running query filter operations against backend api:", err);
+      setError("Failed to fetch historical case timeline records from API server.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const displayRows = cases.filter(c =>
+    c.caseNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.plaintiff?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.defendant?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    c.officeFileNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (c.courtId || c.courtName)?.toLowerCase().includes(searchTerm.toLowerCase())
+  );
+
+  const openDetails = (caseItem) => {
+    setSelectedCase(caseItem);
+    setIsEditMode(false);
+  };
+
+  const openEdit = (caseItem) => {
+    setSelectedCase(caseItem);
+    setEditForm({ ...caseItem });
+    setIsEditMode(true);
+  };
+
+  const closeModal = () => {
+    setSelectedCase(null);
+    setIsEditMode(false);
+  };
+
+  const handleEditChange = (e) => {
+    const { name, value } = e.target;
+    setEditForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const saveEdit = async () => {
+    try {
+      await axiosInstance.put(`/api/cases/${selectedCase.id}`, editForm);
+      alert("Case updated successfully!");
+      closeModal();
+      fetchCasesBeforeDate();
+    } catch (err) {
+      alert("Failed to update case.");
+    }
+  };
+
+  const handleCopy = () => {
+    const text = displayRows.map(r => `${r.officeFileNumber}\t${r.caseNumber}\t${r.plaintiff} vs ${r.defendant}\t${r.courtId || r.courtName}\t${r.nextDate}`).join("\n");
+    navigator.clipboard.writeText(text);
+    alert("Copied dataset entries to system clipboard!");
+  };
+
+  const handleExportFile = (type) => {
+    const headers = ["Off. File No", "Reg. Case No", "Parties Name", "Court", "Previous Date", "Next Date"];
+    const rows = displayRows.map(r => [r.officeFileNumber, r.caseNumber, `${r.plaintiff} vs ${r.defendant}`, r.courtId || r.courtName, r.previousDate, r.nextDate]);
+    const delimiter = type === "csv" ? "," : "\t";
+    const content = [headers.join(delimiter), ...rows.map(row => row.join(delimiter))].join("\n");
+
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.setAttribute("download", `Cases_Before_${targetDate}.${type === "csv" ? "csv" : "xls"}`);
+    link.click();
+  };
+
+  return (
+    <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
+      <div className="print:hidden">
+        <span className="text-xs font-semibold text-gray-400">Cases / Filters</span>
+        <h1 className="text-2xl font-black text-gray-900 mt-1">Case Before Dates</h1>
+      </div>
+
+      {/* Threshold Date Selection Control Block */}
+      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-xs flex flex-col sm:flex-row items-end gap-4 print:hidden">
+        <div className="flex-1 max-w-xs">
+          <label className="block text-xs font-bold text-gray-500 uppercase tracking-wider mb-1">Date</label>
+          <input
+            type="date"
+            value={targetDate}
+            onChange={(e) => setTargetDate(e.target.value)}
+            className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:ring-1 focus:ring-purple-500 bg-gray-50/50 font-medium text-gray-800"
+          />
+        </div>
+        <button
+          onClick={fetchCasesBeforeDate}
+          className="px-5 py-2 text-xs font-bold text-white bg-purple-700 rounded-lg hover:bg-purple-800 transition-colors"
+        >
+          Search
+        </button>
+      </div>
+
+      {error && <div className="text-xs text-red-600 font-semibold">{error}</div>}
+
+      {/* Main Table Interface Shell */}
+      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+
+        {/* Universal Actions Export Panel Controls */}
+        <div className="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4 print:hidden">
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button onClick={handleCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Copy</button>
+            <button onClick={() => handleExportFile("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Excel</button>
+            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
+            <button onClick={() => handleExportFile("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">CSV</button>
+            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
+
+            <div className="relative">
+              <button
+                onClick={() => setShowColVisibility(!showColVisibility)}
+                className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 flex items-center gap-1"
+              >
+                Column visibility ▾
+              </button>
+              {showColVisibility && (
+                <div className="absolute left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50 w-48 space-y-1 text-xs">
+                  {Object.keys(visibleColumns).map((colKey) => (
+                    <label key={colKey} className="flex items-center space-x-2 p-1 hover:bg-gray-50 rounded cursor-pointer capitalize">
+                      <input
+                        type="checkbox"
+                        checked={visibleColumns[colKey]}
+                        onChange={() => setVisibleColumns(prev => ({ ...prev, [colKey]: !prev[colKey] }))}
+                        className="rounded text-purple-600 focus:ring-purple-500 h-3.5 w-3.5"
+                      />
+                      <span>{colKey.replace(/([A-Z])/g, ' $1')}</span>
+                    </label>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <input
+              type="text"
+              placeholder="Search page content..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
+            />
+          </div>
+        </div>
+
+        {/* Structural Interactive Responsive Table Matrix */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+                {visibleColumns.offFileNo && <th className="p-3 w-16">#Off. File No.</th>}
+                {visibleColumns.regCaseNo && <th className="p-3">Reg. Case No.</th>}
+                {visibleColumns.partiesName && <th className="p-3">Parties Name</th>}
+                {visibleColumns.court && <th className="p-3">Court</th>}
+                {visibleColumns.prevDate && <th className="p-3">Previous Date</th>}
+                {visibleColumns.nextDate && <th className="p-3">Next Date</th>}
+                {visibleColumns.action && <th className="p-3 w-20 print:hidden">Action</th>}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 text-gray-700">
+              {loading ? (
+                <tr>
+                  <td colSpan="7" className="p-8 text-center text-gray-400 font-medium bg-gray-50/10 animate-pulse">
+                    Scanning matching case database indexes...
+                  </td>
+                </tr>
+              ) : displayRows.length === 0 ? (
+                <tr>
+                  <td colSpan="7" className="p-8 text-center text-gray-400 bg-gray-50/20">
+                    No litigation entries found with hearing schedules dated before: {targetDate}.
+                  </td>
+                </tr>
+              ) : (
+                displayRows.map((row) => (
+                  <tr key={row.id || row.caseNumber} className="hover:bg-gray-50/50 transition-colors">
+                    {visibleColumns.offFileNo && <td className="p-3 font-semibold text-gray-500">{row.officeFileNumber}</td>}
+                    {visibleColumns.regCaseNo && <td className="p-3 font-bold text-purple-900">{row.caseNumber}</td>}
+                    {visibleColumns.partiesName && (
+                      <td className="p-3 font-medium text-gray-900">
+                        {row.plaintiff} <span className="text-gray-400 font-normal">vs</span> {row.defendant}
+                      </td>
+                    )}
+                    {visibleColumns.court && <td className="p-3 font-medium text-gray-800">{row.court?.name || row.courtId || row.courtName}</td>}
+                    {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || row.lastHearingDate}</td>}
+                    {visibleColumns.nextDate && <td className="p-3 font-bold text-red-700 bg-red-50/10">{row.nextDate}</td>}
+                    {visibleColumns.action && (
+                      <td className="p-3 flex items-center space-x-1.5 print:hidden">
+                        <button
+                          onClick={() => openDetails(row)}
+                          className="p-1 text-blue-600 hover:bg-blue-50 rounded"
+                          title="View Details"
+                        >
+                          👁️
+                        </button>
+                        <button
+                          onClick={() => openEdit(row)}
+                          className="p-1 text-amber-600 hover:bg-amber-50 rounded"
+                          title="Edit Entry"
+                        >
+                          ✏️
+                        </button>
+                      </td>
+                    )}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Bottom Metadata Counter Bar */}
+        <div className="p-3 bg-gray-50 border-t border-gray-100 text-[11px] text-gray-400 font-medium flex justify-between items-center">
+          <span>Displaying {displayRows.length} out of {cases.length} records parsed from Spring Boot API</span>
+        </div>
+      </div>
+
+      {/* View / Edit Modal */}
+      {selectedCase && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-auto shadow-2xl">
+            <div className="p-6 border-b flex justify-between items-center bg-gray-50 rounded-t-2xl">
+              <div>
+                <h2 className="text-2xl font-bold text-gray-900">{isEditMode ? "Edit Case" : "Case Details"}</h2>
+                <p className="text-gray-500 text-sm">{selectedCase.caseNumber}</p>
+              </div>
+              <button onClick={closeModal} className="text-3xl text-gray-400 hover:text-gray-600">✕</button>
+            </div>
+
+            <div className="p-6 space-y-6">
+              {isEditMode ? (
+                // Edit Form
+                <div className="space-y-4">
+                  <input
+                    name="caseNumber" value={editForm.caseNumber || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Case Number"
+                  />
+                  <input
+                    name="plaintiff" value={editForm.plaintiff || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Plaintiff"
+                  />
+                  <input
+                    name="defendant" value={editForm.defendant || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Defendant"
+                  />
+                  <input
+                    name="nextDate" type="date" value={editForm.nextDate || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  />
+                  <textarea
+                    name="description" value={editForm.description || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Description"
+                  />
+                  <select
+                    name="status" value={editForm.status || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  >
+                    <option value="">Select Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Filed">Filed</option>
+                    <option value="Disposed">Disposed</option>
+                  </select>
+                </div>
+              ) : (
+                // View Mode
+                <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Plaintiff</p>
+                      <p className="font-medium text-lg">{selectedCase.plaintiff}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Defendant</p>
+                      <p className="font-medium text-lg">{selectedCase.defendant}</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-xs uppercase text-gray-500">Description / Summary</p>
+                    <p className="mt-1 text-gray-700">{selectedCase.description || "No description available"}</p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Filing Date</p>
+                      <p>{selectedCase.filingDate || "-"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Next Date</p>
+                      <p className="font-bold text-lg">{selectedCase.nextDate}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Court</p>
+                      <p className="font-medium">{selectedCase.court?.name || selectedCase.courtId || selectedCase.courtName}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Status</p>
+                      <p className="capitalize font-medium">{selectedCase.status}</p>
+                    </div>
+                  </div>
+
+                  <div className="bg-gray-50 p-4 rounded-xl">
+                    <p className="text-xs uppercase text-gray-500 mb-2">Office File No.</p>
+                    <p className="font-medium">{selectedCase.officeFileNumber}</p>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="p-6 border-t flex justify-end gap-3 bg-gray-50 rounded-b-2xl">
+              {isEditMode ? (
+                <>
+                  <button onClick={closeModal} className="px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-100">Cancel</button>
+                  <button onClick={saveEdit} className="px-6 py-3 bg-purple-700 text-white rounded-xl hover:bg-purple-800">Save Changes</button>
+                </>
+              ) : (
+                <button onClick={closeModal} className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900">Close</button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
