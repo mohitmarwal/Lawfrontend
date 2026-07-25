@@ -1,13 +1,26 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { NEW_UI } from "../config/ui";
 
 export default function Associates() {
+  // New UI consolidates New/List into buttons on the Associates list page.
+  if (NEW_UI) {
+    return <Navigate to="/associates/list" replace />;
+  }
+
   const [associates, setAssociates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [selectedAssociate, setSelectedAssociate] = useState(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [showColVisibility, setShowColVisibility] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
   const [visibleColumns, setVisibleColumns] = useState({
     name: true,
@@ -25,19 +38,40 @@ export default function Associates() {
     email: "",
     password: "default_password",
     phone: "",
-    role: "ROLE_ASSOCIATE"
+    role: "associate"
   });
 
   useEffect(() => {
     fetchAssociates();
-  }, []);
+  }, [page, pageSize]);
 
   const fetchAssociates = async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.get("/api/users");
-      const filtered = (response.data || []).filter(u => u.role !== "ROLE_CLIENT");
+      const [usersRes, casesRes, tasksRes] = await Promise.all([
+        axiosInstance.get("/api/users/paged", { params: { page, size: pageSize } }),
+        axiosInstance.get("/api/cases"),
+        axiosInstance.get("/api/tasks"),
+      ]);
+
+      const allCases = casesRes.data || [];
+      const allTasks = tasksRes.data || [];
+
+      const filtered = (usersRes.data?.content || [])
+        .filter(u => u.role !== "ROLE_CLIENT")
+        .map(u => ({
+          ...u,
+          pendingCases: allCases.filter(
+            (c) => c.assignedUser?.id === u.id && c.status === "Pending"
+          ).length,
+          openTasks: allTasks.filter(
+            (t) => t.assignedTo?.id === u.id && t.status !== "completed"
+          ).length,
+        }));
+
       setAssociates(filtered);
+      setTotalPages(usersRes.data?.totalPages || 0);
+      setTotalElements(usersRes.data?.totalElements || 0);
     } catch (err) {
       console.error("Error loading personnel:", err);
     } finally {
@@ -95,16 +129,16 @@ export default function Associates() {
   const handleSaveAssociate = async (e) => {
     e.preventDefault();
     try {
-      const response = await axiosInstance.post("/api/users", formData);
-      setAssociates(prev => [...prev, response.data]);
+      await axiosInstance.post("/api/users", formData);
       setIsModalOpen(false);
+      fetchAssociates();
       setFormData({
         name: "",
         surname: "",
         email: "",
         password: "default_password",
         phone: "",
-        role: "ROLE_ASSOCIATE"
+        role: "associate"
       });
     } catch (err) {
       console.error(err);
@@ -195,8 +229,8 @@ export default function Associates() {
                 )}
                 {visibleColumns.mobile && <td className="p-3">{u.phone}</td>}
                 {visibleColumns.email && <td className="p-3 font-mono">{u.email}</td>}
-                {visibleColumns.pendingCases && <td className="p-3 text-center">0</td>}
-                {visibleColumns.openTasks && <td className="p-3 text-center">0</td>}
+                {visibleColumns.pendingCases && <td className="p-3 text-center">{u.pendingCases}</td>}
+                {visibleColumns.openTasks && <td className="p-3 text-center">{u.openTasks}</td>}
                 {visibleColumns.actions && (
                   <td className="p-3 text-center space-x-2">
                     <button
@@ -219,6 +253,15 @@ export default function Associates() {
             ))}
           </tbody>
         </table>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
       {/* View Details Modal */}
@@ -275,9 +318,9 @@ export default function Associates() {
             <input type="email" placeholder="Email" value={formData.email} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, email: e.target.value })} />
             <input placeholder="Phone" value={formData.phone} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, phone: e.target.value })} />
             <select value={formData.role} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, role: e.target.value })} >
-              <option value="ROLE_ASSOCIATE">Associate</option>
-              <option value="ROLE_LAWYER">Lawyer</option>
-              <option value="ROLE_ADMIN">Admin</option>
+              <option value="associate">Associate</option>
+              <option value="senior_associate">Senior Associate</option>
+              <option value="admin">Admin</option>
             </select>
             <div className="flex gap-2 justify-end pt-2">
               <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100">Cancel</button>

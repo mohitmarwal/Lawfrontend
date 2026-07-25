@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../api/axios";
+import { useAdminAccess } from "../hooks/useAdminAccess";
+import { useCurrentUser } from "../hooks/useCurrentUser";
 
 export default function AddNewCase() {
+  const { allowed: isAdminUser } = useAdminAccess();
+  const { user: currentUser } = useCurrentUser();
   const [formData, setFormData] = useState({
     filingDate: new Date().toISOString().split("T")[0],
     caseNumber: "",
@@ -24,12 +28,20 @@ export default function AddNewCase() {
   });
 
   const [courtsList, setCourtsList] = useState([]);
-  const [clientsList, setClientsList] = useState([]);
+  const [associatesList, setAssociatesList] = useState([]);
   const [loadingCourts, setLoadingCourts] = useState(true);
-  const [loadingClients, setLoadingClients] = useState(true);
+  const [loadingAssociates, setLoadingAssociates] = useState(true);
 
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState({ type: "", text: "" });
+
+  // Non-admins can only ever be assigned to themselves (backend enforces
+  // this too); lock the field to their own id as soon as it's known.
+  useEffect(() => {
+    if (!isAdminUser && currentUser?.id) {
+      setFormData((prev) => ({ ...prev, assignedUserId: currentUser.id }));
+    }
+  }, [isAdminUser, currentUser]);
 
   useEffect(() => {
     async function loadMasterData() {
@@ -43,12 +55,12 @@ export default function AddNewCase() {
       }
 
       try {
-        const clientRes = await axiosInstance.get("/api/users?role=ROLE_CLIENT");
-        setClientsList(clientRes.data || []);
+        const usersRes = await axiosInstance.get("/api/users");
+        setAssociatesList(usersRes.data || []);
       } catch (err) {
-        console.error("Error loading clients:", err);
+        console.error("Error loading associates:", err);
       } finally {
-        setLoadingClients(false);
+        setLoadingAssociates(false);
       }
     }
     loadMasterData();
@@ -195,13 +207,21 @@ export default function AddNewCase() {
         {/* User Mapping Component Fields */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Your Client User Link*</label>
-            <select name="assignedUserId" value={formData.assignedUserId} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50">
-              <option value="">{loadingClients ? "Polling active clients..." : "Choose client identity..."}</option>
-              {clientsList.map((client) => (
-                <option key={client.id} value={client.id}>{client.name} {client.surname} ({client.email})</option>
-              ))}
-            </select>
+            <label className="block text-xs font-semibold text-gray-600 mb-1">Assigned Associate / Lawyer*</label>
+            {isAdminUser ? (
+              <select name="assignedUserId" value={formData.assignedUserId} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50">
+                <option value="">{loadingAssociates ? "Loading associates..." : "Choose assigned associate..."}</option>
+                {associatesList.map((associate) => (
+                  <option key={associate.id} value={associate.id}>{associate.name} {associate.surname} ({associate.email})</option>
+                ))}
+              </select>
+            ) : (
+              <select disabled value={formData.assignedUserId} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-100 text-gray-500">
+                <option value={formData.assignedUserId}>
+                  {currentUser ? `${currentUser.name} ${currentUser.surname} (${currentUser.email})` : "Loading..."}
+                </option>
+              </select>
+            )}
           </div>
           <div>
             <label className="block text-xs font-semibold text-gray-600 mb-1">Court Forum*</label>

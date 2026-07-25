@@ -1,7 +1,17 @@
 import axios from "axios";
 
+// In local dev (npm run dev) this defaults to the backend's own port. In the
+// containerized build, VITE_API_BASE_URL is set to "" at build time so
+// requests go to /api and /auth on the SAME origin the frontend is served
+// from — nginx then reverse-proxies those paths to the backend service,
+// which avoids CORS entirely and needs no hardcoded backend hostname.
+const API_BASE_URL =
+  import.meta.env.VITE_API_BASE_URL !== undefined
+    ? import.meta.env.VITE_API_BASE_URL
+    : "http://localhost:8080";
+
 const axiosInstance = axios.create({
-  baseURL: "http://localhost:8080", // Change this URL string to match your running production server port
+  baseURL: API_BASE_URL,
   timeout: 10000,
   headers: {
     "Content-Type": "application/json",

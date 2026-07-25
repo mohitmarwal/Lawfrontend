@@ -1,7 +1,15 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { NEW_UI } from "../config/ui";
 
 export default function PendingCases() {
+  // New UI consolidates All/Pending/Disposed/My cases into one tabbed page.
+  if (NEW_UI) {
+    return <Navigate to="/cases/all" replace />;
+  }
+
   const [cases, setCases] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
@@ -9,6 +17,11 @@ export default function PendingCases() {
   const [showColVisibility, setShowColVisibility] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [isEditMode, setIsEditMode] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
   const [visibleColumns, setVisibleColumns] = useState({
     offFileNo: true,
@@ -24,14 +37,16 @@ export default function PendingCases() {
 
   useEffect(() => {
     fetchPendingCases();
-  }, []);
+  }, [page, pageSize]);
 
   const fetchPendingCases = async () => {
     try {
       setLoading(true);
       setError("");
-      const response = await axiosInstance.get("/api/cases/status/Pending");
-      setCases(response.data || []);
+      const response = await axiosInstance.get("/api/cases/status/Pending/paged", { params: { page, size: pageSize } });
+      setCases(response.data?.content || []);
+      setTotalPages(response.data?.totalPages || 0);
+      setTotalElements(response.data?.totalElements || 0);
     } catch (err) {
       console.error("Error loading active matter indexes:", err);
       setError("Failed to fetch pending directory items from the API server.");
@@ -194,7 +209,7 @@ export default function PendingCases() {
                       </td>
                     )}
                     {visibleColumns.court && <td className="p-3 font-medium text-gray-800">{row.court?.name || row.courtId || row.courtName}</td>}
-                    {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || row.lastHearingDate || "N/A"}</td>}
+                    {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || "N/A"}</td>}
                     {visibleColumns.nextDate && <td className="p-3 font-bold text-amber-700 bg-amber-50/10">{row.nextDate || "N/A"}</td>}
                     {visibleColumns.action && (
                       <td className="p-3 flex items-center space-x-1.5 print:hidden">
@@ -223,8 +238,17 @@ export default function PendingCases() {
 
         {/* Dynamic Items Stats Counter Line */}
         <div className="p-3 bg-gray-50 border-t border-gray-100 text-[11px] text-gray-400 font-medium flex justify-between items-center">
-          <span>Displaying {displayRows.length} out of {cases.length} active pending listings</span>
+          <span>Displaying {displayRows.length} of {cases.length} on this page ({totalElements} pending total)</span>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
       {/* View / Edit Modal */}

@@ -1,0 +1,202 @@
+/* Matterly "new UI" shell — active only under VITE_NEW_UI=true.
+   Scope is deliberately narrow: only the sidebar/app-chrome classes below
+   are styled here. Page content keeps its original Tailwind look (tables,
+   buttons, forms) — nothing here resets or overrides margin/padding/font on
+   arbitrary descendants, since real pages (old Tailwind markup) render
+   inside .newui and must not be touched by it. */
+
+.newui{
+  --navy:#0F1F3D;--navy2:#1A3560;
+  --indigo:#534AB7;--indigo-lt:#EEEDFE;--indigo-md:#7F77DD;
+  --teal:#0F6E56;--teal-lt:#E1F5EE;--teal-md:#1D9E75;
+  --coral:#993C1D;--coral-lt:#FAECE7;
+  --blue:#185FA5;--blue-lt:#E6F1FB;
+  --amber:#854F0B;--amber-lt:#FAEEDA;
+  --g0:#FFFFFF;--g1:#F7F6F2;--g2:#EEECE6;--g3:#D3D1C7;
+  --g5:#9C9A92;--g7:#5F5E5A;--g9:#2C2C2A;
+}
+
+/* ── app chrome ── */
+.newui .app{display:flex;height:100vh;background:var(--g1)}
+.newui .app > *:not(.sidebar){flex:1;min-width:0;overflow:auto}
+
+/* ── sidebar (the only part with a hard reset — self-contained, never
+   holds old-UI page content) ── */
+.newui .sidebar, .newui .sidebar *{box-sizing:border-box;margin:0;padding:0}
+.newui .sidebar{width:220px;flex-shrink:0;background:var(--navy);display:flex;flex-direction:column;padding:0;overflow-y:auto;font-family:system-ui,sans-serif;font-size:13px}
+.newui .sb-logo{padding:16px 14px 12px;display:flex;align-items:center;gap:8px;border-bottom:0.5px solid rgba(255,255,255,.08)}
+.newui .sb-logo-mark{width:26px;height:26px;border-radius:6px;background:var(--indigo);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#fff;letter-spacing:-.5px}
+.newui .sb-logo-name{font-size:13px;font-weight:600;color:#fff;letter-spacing:-.01em}
+.newui .sb-logo-plan{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px}
+.newui .sb-section{padding:12px 0 4px;font-size:9px;font-weight:600;color:rgba(255,255,255,.3);letter-spacing:.08em;text-transform:uppercase;padding-left:14px}
+.newui .sb-item{display:flex;align-items:center;gap:8px;padding:7px 14px;font-size:12px;color:rgba(255,255,255,.55);cursor:pointer;border-radius:0;transition:background .1s;text-decoration:none}
+.newui .sb-item i{font-size:15px;opacity:.7}
+.newui .sb-item.active{background:rgba(255,255,255,.1);color:#fff;border-left:2px solid var(--indigo-md)}
+.newui .sb-item.active i{opacity:1}
+.newui .sb-item:hover:not(.active){background:rgba(255,255,255,.05);color:rgba(255,255,255,.8)}
+.newui .sb-group{width:100%}
+.newui .sb-parent{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 14px;font-size:12px;color:rgba(255,255,255,.55);cursor:pointer;user-select:none}
+.newui .sb-parent:hover{background:rgba(255,255,255,.05);color:rgba(255,255,255,.8)}
+.newui .sb-parent-left{display:flex;align-items:center;gap:8px}
+.newui .sb-parent i{font-size:15px;opacity:.7}
+.newui .sb-chevron{font-size:11px;opacity:.5;transition:transform .15s}
+.newui .sb-chevron.open{transform:rotate(90deg)}
+.newui .sb-sub{padding-left:30px;display:flex;flex-direction:column}
+.newui .sb-sub .sb-item{padding:6px 14px 6px 0;font-size:11.5px}
+.newui .sb-bottom{margin-top:auto;border-top:0.5px solid rgba(255,255,255,.08);padding:10px}
+.newui .sb-avatar{display:flex;align-items:center;gap:8px}
+.newui .sb-av-circle{width:26px;height:26px;border-radius:50%;background:var(--indigo);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:600;color:#fff;flex-shrink:0}
+.newui .sb-av-name{font-size:11px;color:rgba(255,255,255,.7);font-weight:500}
+.newui .sb-av-role{font-size:9px;color:rgba(255,255,255,.35)}
+.newui .sb-logout{margin-top:8px;display:flex;align-items:center;gap:6px;font-size:11px;color:rgba(255,255,255,.4);cursor:pointer}
+.newui .sb-logout:hover{color:rgba(255,255,255,.7)}
+
+/* ── main ── */
+.newui .main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.newui .topbar{height:48px;background:var(--g0);border-bottom:0.5px solid var(--g3);display:flex;align-items:center;justify-content:space-between;padding:0 20px;flex-shrink:0}
+.newui .topbar-title{font-size:15px;font-weight:600;color:var(--g9)}
+.newui .topbar-actions{display:flex;align-items:center;gap:8px}
+.newui .btn{display:inline-flex;align-items:center;gap:5px;padding:6px 13px;border-radius:6px;font-size:12.5px;font-weight:500;cursor:pointer;border:0.5px solid var(--g3);background:var(--g0);color:var(--g9);white-space:nowrap}
+.newui .btn:hover{background:var(--g1)}
+.newui .btn-primary{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.newui .btn-primary:hover{background:#463ea3}
+.newui .btn-danger{color:var(--coral);border-color:var(--coral)}
+.newui .btn-sm{padding:4px 10px;font-size:11.5px}
+.newui .content{flex:1;overflow:auto;padding:18px 20px}
+
+/* ── search bar ── */
+.newui .search-row{display:flex;align-items:center;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.newui .search-box{flex:1;min-width:200px;height:34px;border:0.5px solid var(--g3);border-radius:6px;background:var(--g0);display:flex;align-items:center;gap:6px;padding:0 10px;font-size:12.5px;color:var(--g9)}
+.newui .search-box input{border:none;outline:none;background:transparent;flex:1;font-size:12.5px;color:var(--g9);font-family:inherit}
+.newui .search-box input::placeholder{color:var(--g5)}
+.newui .search-box i{font-size:14px;color:var(--g5)}
+
+/* ── stat cards ── */
+.newui .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}
+.newui .stat{background:var(--g0);border:0.5px solid var(--g3);border-radius:8px;padding:10px 12px}
+.newui .stat-label{font-size:10px;color:var(--g5);margin-bottom:4px;font-weight:500}
+.newui .stat-val{font-size:22px;font-weight:600;color:var(--g9);line-height:1}
+.newui .stat-sub{font-size:10px;color:var(--g5);margin-top:3px}
+.newui .stat-dot{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:3px;vertical-align:middle}
+
+/* ── table ── */
+.newui .data-table{width:100%;border-collapse:collapse;font-size:12px}
+.newui .data-table th{background:var(--g1);padding:8px 10px;text-align:left;font-size:10px;font-weight:600;color:var(--g5);border-bottom:0.5px solid var(--g3);white-space:nowrap;letter-spacing:.02em;text-transform:uppercase}
+.newui .data-table td{padding:9px 10px;border-bottom:0.5px solid var(--g2);color:var(--g9);vertical-align:middle}
+.newui .data-table tr:last-child td{border-bottom:none}
+.newui .data-table tr:hover td{background:var(--g1)}
+.newui .table-wrap{background:var(--g0);border:0.5px solid var(--g3);border-radius:8px;overflow:hidden}
+.newui .table-scroll{overflow-x:auto}
+
+/* ── badges ── */
+.newui .badge{display:inline-flex;align-items:center;padding:2px 8px;border-radius:10px;font-size:10.5px;font-weight:500;white-space:nowrap}
+.newui .badge-pending{background:var(--amber-lt);color:var(--amber)}
+.newui .badge-disposed{background:var(--g2);color:var(--g5)}
+.newui .badge-delivered{background:var(--teal-lt);color:var(--teal)}
+.newui .badge-undelivered{background:var(--coral-lt);color:var(--coral)}
+.newui .badge-todo{background:var(--blue-lt);color:var(--blue)}
+.newui .badge-inprog{background:var(--indigo-lt);color:var(--indigo)}
+.newui .badge-done{background:var(--teal-lt);color:var(--teal)}
+.newui .badge-high{background:var(--coral-lt);color:var(--coral)}
+.newui .badge-med{background:var(--amber-lt);color:var(--amber)}
+.newui .badge-low{background:var(--g2);color:var(--g5)}
+.newui .badge-failed{background:var(--coral-lt);color:var(--coral)}
+.newui .badge-sent{background:var(--teal-lt);color:var(--teal)}
+
+/* ── priority dot ── */
+.newui .p-dot{width:7px;height:7px;border-radius:50%;display:inline-block;flex-shrink:0}
+.newui .p-h{background:var(--coral)}
+.newui .p-m{background:var(--amber)}
+.newui .p-l{background:var(--g5)}
+
+/* ── section heading ── */
+.newui .sec-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;gap:8px}
+.newui .sec-title{font-size:12.5px;font-weight:600;color:var(--g9)}
+.newui .sec-link{font-size:11px;color:var(--indigo);cursor:pointer}
+
+/* ── form ── */
+.newui .form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.newui .form-grid.thirds{grid-template-columns:1fr 1fr 1fr}
+.newui .form-field{display:flex;flex-direction:column;gap:4px}
+.newui .form-field.full{grid-column:1/-1}
+.newui .field-label{font-size:10px;font-weight:600;color:var(--g5);letter-spacing:.02em;text-transform:uppercase}
+.newui .field-input,.newui input.field-input,.newui select.field-input,.newui textarea.field-input{height:32px;border:0.5px solid var(--g3);border-radius:5px;background:var(--g0);padding:0 9px;font-size:12.5px;color:var(--g9);display:flex;align-items:center;width:100%;font-family:inherit}
+.newui textarea.field-input{height:auto;min-height:60px;padding:7px 9px;display:block;resize:vertical}
+.newui select.field-input{appearance:none}
+.newui .placeholder{color:var(--g5)}
+
+/* ── approval banner ── */
+.newui .approval-bar{background:var(--amber-lt);border:0.5px solid #EF9F27;border-radius:6px;padding:8px 12px;font-size:11.5px;color:var(--amber);display:flex;align-items:center;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.newui .approval-bar i{font-size:14px}
+.newui .approval-bar .ab-actions{margin-left:auto;display:flex;gap:6px}
+
+/* ── daily board ── */
+.newui .board-row{display:flex;gap:10px;margin-bottom:8px}
+.newui .court-col{width:130px;flex-shrink:0;font-size:10px;color:var(--g5);padding-top:2px;font-weight:500}
+.newui .board-card{flex:1;background:var(--g0);border:0.5px solid var(--g3);border-left:3px solid var(--indigo);border-radius:6px;padding:8px 10px}
+.newui .bc-case{font-size:12px;font-weight:600;color:var(--g9)}
+.newui .bc-parties{font-size:10.5px;color:var(--g7);margin-top:1px}
+.newui .bc-meta{display:flex;gap:8px;margin-top:5px;align-items:center}
+.newui .bc-meta span{font-size:10px;color:var(--g5)}
+
+/* ── card ── */
+.newui .card{background:var(--g0);border:0.5px solid var(--g3);border-radius:8px;padding:14px}
+
+/* ── timeline ── */
+.newui .nd-timeline{display:flex;flex-direction:column;gap:0}
+.newui .tl-item{display:flex;gap:10px;position:relative;padding-bottom:14px}
+.newui .tl-item:last-child{padding-bottom:0}
+.newui .tl-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:3px;position:relative;z-index:1}
+.newui .tl-line{position:absolute;left:3.5px;top:11px;width:1px;background:var(--g3);height:calc(100% - 8px)}
+.newui .tl-item:last-child .tl-line{display:none}
+.newui .tl-content{flex:1}
+.newui .tl-label{font-size:11.5px;font-weight:600;color:var(--g9)}
+.newui .tl-date{font-size:10px;color:var(--g5);margin-top:1px}
+
+/* ── billing ── */
+.newui .bill-line{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:0.5px solid var(--g2);font-size:12.5px}
+.newui .bill-line:last-of-type{border-bottom:none}
+.newui .bill-total-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0 0;border-top:1.5px solid var(--g9);margin-top:6px}
+
+/* ── two-col layout ── */
+.newui .two-col{display:grid;grid-template-columns:1fr 260px;gap:12px}
+.newui .two-col-left{display:flex;flex-direction:column;gap:10px}
+.newui .two-col-right{display:flex;flex-direction:column;gap:10px}
+@media (max-width: 900px){.newui .two-col{grid-template-columns:1fr}}
+
+/* ── mini calendar ── */
+.newui .mini-cal{font-size:11px}
+.newui .cal-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.newui .cal-month{font-size:12.5px;font-weight:600;color:var(--g9)}
+.newui .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}
+.newui .cal-day-hd{font-size:9px;color:var(--g5);font-weight:600;padding:2px 0}
+.newui .cal-day{font-size:10px;padding:4px 2px;border-radius:4px;cursor:pointer}
+.newui .cal-day:hover{background:var(--g2)}
+.newui .cal-day.today{background:var(--indigo);color:#fff;font-weight:600}
+.newui .cal-day.has-hearing{background:var(--teal-lt);color:var(--teal);font-weight:600}
+.newui .cal-day.empty{color:var(--g3);cursor:default}
+
+/* ── tabs ── */
+.newui .tab-bar{display:flex;border-bottom:0.5px solid var(--g3);background:var(--g0);padding:0 20px;overflow-x:auto}
+.newui .tab{padding:11px 14px;font-size:12.5px;font-weight:500;color:var(--g5);border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap;text-decoration:none}
+.newui .tab.active{color:var(--indigo);border-bottom-color:var(--indigo)}
+
+/* client initials */
+.newui .client-init{width:24px;height:24px;border-radius:50%;background:var(--indigo-lt);display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--indigo);flex-shrink:0}
+
+/* ── modal (new UI variant, used by pages that already have modals) ── */
+.newui .modal-overlay{position:fixed;inset:0;background:rgba(15,31,61,.5);display:flex;align-items:center;justify-content:center;z-index:50;padding:16px}
+.newui .modal-box{background:var(--g0);border-radius:12px;width:100%;max-width:560px;max-height:90vh;overflow:auto;box-shadow:0 20px 40px rgba(0,0,0,.2)}
+.newui .modal-head{padding:16px 20px;border-bottom:0.5px solid var(--g3);display:flex;justify-content:space-between;align-items:center}
+.newui .modal-body{padding:20px;display:flex;flex-direction:column;gap:14px}
+.newui .modal-foot{padding:14px 20px;border-top:0.5px solid var(--g3);display:flex;justify-content:flex-end;gap:8px}
+
+/* ── generic page helpers ── */
+.newui .empty-state{padding:32px;text-align:center;color:var(--g5);font-size:12.5px}
+.newui .error-banner{background:var(--coral-lt);color:var(--coral);border-radius:6px;padding:8px 12px;font-size:12px;margin-bottom:12px}
+.newui .col-toggle{position:relative}
+.newui .col-toggle-menu{position:absolute;left:0;top:calc(100% + 4px);background:var(--g0);border:0.5px solid var(--g3);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.12);padding:8px;z-index:40;width:190px;font-size:11.5px}
+.newui .col-toggle-menu label{display:flex;align-items:center;gap:8px;padding:4px 6px;border-radius:5px;cursor:pointer}
+.newui .col-toggle-menu label:hover{background:var(--g1)}
+.newui .toolbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}
+.newui .toolbar-spacer{margin-left:auto}

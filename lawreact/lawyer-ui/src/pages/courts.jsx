@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../api/axios";
 import DataTable from "../components/DataTable";
+import Pagination from "../components/Pagination";
 
 export default function Courts() {
   const [courts, setCourts] = useState([]);
@@ -8,6 +9,11 @@ export default function Courts() {
   const [showModal, setShowModal] = useState(false);
   const [editingCourt, setEditingCourt] = useState(null);
   const [message, setMessage] = useState({ type: "", text: "" });
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
   // Form State
   const [formData, setFormData] = useState({
@@ -24,13 +30,15 @@ export default function Courts() {
 
   useEffect(() => {
     fetchCourts();
-  }, []);
+  }, [page, pageSize]);
 
   const fetchCourts = async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.get("/api/courts");
-      setCourts(response.data || []);
+      const response = await axiosInstance.get("/api/courts/paged", { params: { page, size: pageSize } });
+      setCourts(response.data?.content || []);
+      setTotalPages(response.data?.totalPages || 0);
+      setTotalElements(response.data?.totalElements || 0);
     } catch (err) {
       console.error("Using localized judicial records fallback:", err);
       // Fallback matrix to keep UI active without backend connections running
@@ -69,23 +77,14 @@ export default function Courts() {
       if (editingCourt) {
         // Update Action
         await axiosInstance.put(`/api/courts/${editingCourt.id}`, formData);
-        setCourts((prev) => prev.map((c) => (c.id === editingCourt.id ? { ...c, ...formData } : c)));
       } else {
         // Create Action
-        const response = await axiosInstance.post("/api/courts", formData);
-        const newCourt = response.data?.id ? response.data : { id: Date.now(), ...formData };
-        setCourts((prev) => [...prev, newCourt]);
+        await axiosInstance.post("/api/courts", formData);
       }
       setShowModal(false);
+      fetchCourts();
     } catch (err) {
-      setMessage({ type: "error", text: "Failed to persist court record. Operating locally." });
-      // Fallback local update strategy for testing
-      if (editingCourt) {
-        setCourts((prev) => prev.map((c) => (c.id === editingCourt.id ? { ...c, ...formData } : c)));
-      } else {
-        setCourts((prev) => [...prev, { id: Date.now(), ...formData }]);
-      }
-      setTimeout(() => setShowModal(false), 800);
+      setMessage({ type: "error", text: "Failed to persist court record." });
     }
   };
 
@@ -93,10 +92,9 @@ export default function Courts() {
     if (!window.confirm("Are you sure you want to completely deregister this judicial forum?")) return;
     try {
       await axiosInstance.delete(`/api/courts/${id}`);
-      setCourts((prev) => prev.filter((c) => c.id !== id));
+      fetchCourts();
     } catch (err) {
-      console.error("Local deletion strategy executed:", err);
-      setCourts((prev) => prev.filter((c) => c.id !== id));
+      console.error("Failed to delete court:", err);
     }
   };
 
@@ -125,11 +123,21 @@ export default function Courts() {
             Querying active judicial records from master node...
           </div>
         ) : (
-          <DataTable
-            columns={columns}
-            data={courts}
-            onAction={(row) => openEditModal(row)}
-          />
+          <>
+            <DataTable
+              columns={columns}
+              data={courts}
+              onAction={(row) => openEditModal(row)}
+            />
+            <Pagination
+              page={page}
+              totalPages={totalPages}
+              totalElements={totalElements}
+              pageSize={pageSize}
+              onPageChange={setPage}
+              onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+            />
+          </>
         )}
       </div>
 

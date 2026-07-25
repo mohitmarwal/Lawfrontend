@@ -1,13 +1,29 @@
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../api/axios";
 import DataTable from "../components/DataTable";
+import Pagination from "../components/Pagination";
+import { printTable } from "../utils/printTable";
+import { NEW_UI } from "../config/ui";
+import { useAdminAccess } from "../hooks/useAdminAccess";
+
+// Large enough to pull the entire dataset in one request (backend's Pageable
+// max page size) so search and print/PDF work across every page.
+const FETCH_ALL_SIZE = 2000;
 
 export default function Associates() {
+  const { allowed: isAdminUser } = useAdminAccess();
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [formData, setFormData] = useState({
+    name: "", surname: "", email: "", password: "default_password", phone: "", role: "associate"
+  });
   const [associates, setAssociates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [showColVisibility, setShowColVisibility] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const allColumns = [
     { header: "Name", accessor: "name", key: "name" },
@@ -34,18 +50,26 @@ export default function Associates() {
       setLoading(true);
       setError("");
 
-      const [usersRes, casesRes] = await Promise.all([
-        axiosInstance.get("/api/users"),
+      // Fetch every associate (not just one page) so search and print/PDF
+      // operate across the full result set; pagination below is client-side.
+      const [usersRes, casesRes, tasksRes] = await Promise.all([
+        axiosInstance.get("/api/users/paged", { params: { page: 0, size: FETCH_ALL_SIZE } }),
         axiosInstance.get("/api/cases"),
+        axiosInstance.get("/api/tasks"),
       ]);
 
       const allCases = casesRes.data || [];
+      const allTasks = tasksRes.data || [];
 
-      const filtered = (usersRes.data || [])
+      const filtered = (usersRes.data?.content || [])
         .filter((u) => u.role !== "ROLE_CLIENT")
         .map((u) => {
           const pendingCases = allCases.filter(
-            (c) => c.assignedUserId === u.id
+            (c) => c.assignedUser?.id === u.id && c.status === "Pending"
+          ).length;
+
+          const openTasks = allTasks.filter(
+            (t) => t.assignedTo?.id === u.id && t.status !== "completed"
           ).length;
 
           return {
@@ -54,11 +78,12 @@ export default function Associates() {
             designation: u.role,
             email: u.email,
             pendingCases,
-            openTasks: u.openTasks ?? 0,
+            openTasks,
           };
         });
 
       setAssociates(filtered);
+      setPage(0);
     } catch (err) {
       console.error("Error loading personnel:", err);
       setError("Unable to load associates.");
@@ -72,8 +97,24 @@ export default function Associates() {
       a.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
       a.email.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const totalElements = filteredData.length;
+  const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
+  const displayRows = filteredData.slice(page * pageSize, page * pageSize + pageSize);
 
   const filteredColumns = allColumns.filter((c) => visibleColumns[c.key]);
+
+  const handleSaveAssociate = async (e) => {
+    e.preventDefault();
+    try {
+      await axiosInstance.post("/api/users", formData);
+      setIsModalOpen(false);
+      setFormData({ name: "", surname: "", email: "", password: "default_password", phone: "", role: "associate" });
+      fetchAssociates();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to save associate.");
+    }
+  };
 
   const handleCopy = () => {
     const text = filteredData
@@ -102,17 +143,27 @@ export default function Associates() {
   };
 
   const handlePrint = () => {
-    window.print();
+    printTable({
+      title: "Associates Registry",
+      subtitle: `${filteredData.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers: filteredColumns.map((c) => c.header),
+      rows: filteredData.map((a) => filteredColumns.map((c) => a[c.accessor])),
+    });
   };
 
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6 print:p-0">
       {/* Header */}
-      <div className="print:hidden">
-        <h1 className="text-2xl font-bold text-gray-800">Associates Registry</h1>
-        <p className="text-sm text-gray-500">
-          Manage case ownership and active internal tasks allocation balances.
-        </p>
+      <div className="print:hidden flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <h1 className="text-2xl font-bold text-gray-800">Associates Registry</h1>
+          <p className="text-sm text-gray-500">
+            Manage case ownership and active internal tasks allocation balances.
+          </p>
+        </div>
+        {NEW_UI && isAdminUser && (
+          <button onClick={() => setIsModalOpen(true)} className="px-4 py-2 text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 rounded-lg print:hidden">➕ New associate</button>
+        )}
       </div>
 
       {error && <div className="text-xs text-red-600 font-semibold">{error}</div>}
@@ -188,7 +239,7 @@ export default function Associates() {
           type="text"
           placeholder="Search associates..."
           value={searchTerm}
-          onChange={(e) => setSearchTerm(e.target.value)}
+          onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
           className="px-3 py-1.5 text-xs bg-white border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
         />
       </div>
@@ -199,7 +250,38 @@ export default function Associates() {
           Loading associates...
         </div>
       ) : (
-        <DataTable columns={filteredColumns} data={filteredData} />
+        <>
+          <DataTable columns={filteredColumns} data={displayRows} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+          />
+        </>
+      )}
+
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
+          <form onSubmit={handleSaveAssociate} className="bg-white p-6 rounded-xl w-96 space-y-4 shadow-2xl">
+            <h2 className="font-bold text-lg text-gray-900">Add New Personnel</h2>
+            <input placeholder="Name" value={formData.name} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, name: e.target.value })} required />
+            <input placeholder="Surname" value={formData.surname} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, surname: e.target.value })} />
+            <input type="email" placeholder="Email" value={formData.email} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, email: e.target.value })} required />
+            <input placeholder="Phone" value={formData.phone} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, phone: e.target.value })} />
+            <select value={formData.role} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, role: e.target.value })}>
+              <option value="associate">Associate</option>
+              <option value="senior_associate">Senior Associate</option>
+              <option value="admin">Admin</option>
+            </select>
+            <div className="flex gap-2 justify-end pt-2">
+              <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100">Cancel</button>
+              <button type="submit" className="px-4 py-2 bg-purple-700 text-white rounded hover:bg-purple-800">Save</button>
+            </div>
+          </form>
+        </div>
       )}
     </div>
   );

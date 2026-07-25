@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { printTable, printSections } from "../utils/printTable";
+
+// Large enough to pull the entire matching dataset in one request (backend's
+// Pageable max page size) so search and print/PDF work across every page.
+const FETCH_ALL_SIZE = 2000;
 
 export default function CaseForAParticularDate() {
   const [targetDate, setTargetDate] = useState("2026-07-04");
@@ -9,6 +15,11 @@ export default function CaseForAParticularDate() {
   const [error, setError] = useState("");
   const [showColVisibility, setShowColVisibility] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editForm, setEditForm] = useState({});
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const [visibleColumns, setVisibleColumns] = useState({
     offFileNo: true,
@@ -29,10 +40,14 @@ export default function CaseForAParticularDate() {
     try {
       setLoading(true);
       setError("");
+      // Fetch every matching row (not just one page) so search and print/PDF
+      // operate across the full result set; pagination below is client-side.
       const response = await axiosInstance.get(
-        `/api/cases/next-date-range?start=${targetDate}&end=${targetDate}`
+        "/api/cases/next-date-range/paged",
+        { params: { start: targetDate, end: targetDate, page: 0, size: FETCH_ALL_SIZE } }
       );
-      setCases(response.data || []);
+      setCases(response.data?.content || []);
+      setPage(0);
     } catch (err) {
       console.error("Error fetching cases for date:", err);
       setError("Failed to fetch records from backend services.");
@@ -41,13 +56,16 @@ export default function CaseForAParticularDate() {
     }
   };
 
-  const displayRows = cases.filter(c =>
+  const filteredCases = cases.filter(c =>
     c.caseNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.plaintiff?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.defendant?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.officeFileNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (c.courtId || c.courtName)?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const totalElements = filteredCases.length;
+  const totalPages = Math.max(1, Math.ceil(filteredCases.length / pageSize));
+  const displayRows = filteredCases.slice(page * pageSize, page * pageSize + pageSize);
 
   const handleCopy = () => {
     const text = displayRows.map(r => `${r.officeFileNumber}\t${r.caseNumber}\t${r.plaintiff} vs ${r.defendant}\t${r.courtId || r.courtName}`).join("\n");
@@ -69,12 +87,71 @@ export default function CaseForAParticularDate() {
     link.click();
   };
 
+  const handlePrintTable = () => {
+    const headers = ["Off. File No", "Reg. Case No", "Parties Name", "Court", "Previous Date", "Next Date"];
+    const rows = filteredCases.map(r => [
+      r.officeFileNumber, r.caseNumber, `${r.plaintiff} vs ${r.defendant}`,
+      r.court?.name || r.courtId || r.courtName, r.previousDate, r.nextDate,
+    ]);
+    printTable({
+      title: "Case for a Particular Date",
+      subtitle: `Date: ${targetDate} — ${filteredCases.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers,
+      rows,
+    });
+  };
+
+  const printCaseDetails = (caseItem) => {
+    printSections({
+      title: `Case Details — ${caseItem.caseNumber || ""}`,
+      subtitle: `${caseItem.plaintiff || ""} vs ${caseItem.defendant || ""}`,
+      sections: [
+        { fields: [
+          { label: "Office File No.", value: caseItem.officeFileNumber },
+          { label: "Court", value: caseItem.court?.name || caseItem.courtId || caseItem.courtName },
+        ] },
+        { fields: [
+          { label: "Filing Date", value: caseItem.filingDate },
+          { label: "Next Date", value: caseItem.nextDate },
+        ] },
+        { type: "text", label: "Description / Summary", value: caseItem.description || "No description available" },
+        { fields: [
+          { label: "Status", value: caseItem.status },
+        ] },
+      ],
+    });
+  };
+
   const openDetails = (caseItem) => {
     setSelectedCase(caseItem);
+    setIsEditMode(false);
+  };
+
+  const openEdit = (caseItem) => {
+    setSelectedCase(caseItem);
+    setEditForm({ ...caseItem });
+    setIsEditMode(true);
   };
 
   const closeDetails = () => {
     setSelectedCase(null);
+    setIsEditMode(false);
+  };
+
+  const handleEditChange = (e) => {
+    const { name, value } = e.target;
+    setEditForm(prev => ({ ...prev, [name]: value }));
+  };
+
+  const saveEdit = async () => {
+    try {
+      await axiosInstance.put(`/api/cases/${selectedCase.id}`, editForm);
+      alert("Case updated successfully!");
+      closeDetails();
+      fetchCasesForDate();
+    } catch (err) {
+      alert("Failed to update case.");
+    }
   };
 
   return (
@@ -91,7 +168,7 @@ export default function CaseForAParticularDate() {
           <input
             type="date"
             value={targetDate}
-            onChange={(e) => setTargetDate(e.target.value)}
+            onChange={(e) => { setTargetDate(e.target.value); setPage(0); }}
             className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:ring-1 focus:ring-purple-500 bg-gray-50/50 font-medium text-gray-800"
           />
         </div>
@@ -113,9 +190,9 @@ export default function CaseForAParticularDate() {
           <div className="flex flex-wrap items-center gap-1.5">
             <button onClick={handleCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Copy</button>
             <button onClick={() => handleExportFile("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Excel</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
+            <button onClick={handlePrintTable} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
             <button onClick={() => handleExportFile("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">CSV</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
+            <button onClick={handlePrintTable} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
 
             <div className="relative">
               <button
@@ -147,7 +224,7 @@ export default function CaseForAParticularDate() {
               type="text"
               placeholder="Search page items..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
               className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
             />
           </div>
@@ -191,7 +268,7 @@ export default function CaseForAParticularDate() {
                       </td>
                     )}
                     {visibleColumns.court && <td className="p-3 font-medium text-gray-800">{row.courtId || row.courtName}</td>}
-                    {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || row.lastHearingDate}</td>}
+                    {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || "N/A"}</td>}
                     {visibleColumns.nextDate && <td className="p-3 font-bold text-gray-900 bg-amber-50/30">{row.nextDate}</td>}
                     {visibleColumns.action && (
                       <td className="p-3 flex items-center space-x-1.5 print:hidden">
@@ -202,7 +279,13 @@ export default function CaseForAParticularDate() {
                         >
                           👁️
                         </button>
-                        <button className="p-1 text-amber-600 hover:bg-amber-50 rounded" title="Modify Row">✏️</button>
+                        <button
+                          onClick={() => openEdit(row)}
+                          className="p-1 text-amber-600 hover:bg-amber-50 rounded"
+                          title="Modify Row"
+                        >
+                          ✏️
+                        </button>
                       </td>
                     )}
                   </tr>
@@ -213,71 +296,125 @@ export default function CaseForAParticularDate() {
         </div>
 
         <div className="p-3 bg-gray-50 border-t border-gray-100 text-[11px] text-gray-400 font-medium flex justify-between items-center">
-          <span>Showing {displayRows.length} total entries filtered from server API request records</span>
+          <span>Showing {displayRows.length} of {cases.length} on this page ({totalElements} total for {targetDate})</span>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
-      {/* View Details Modal */}
+      {/* View / Edit Modal */}
       {selectedCase && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-auto">
             <div className="p-6 border-b flex justify-between items-center">
               <div>
-                <h2 className="text-2xl font-bold">Case Details</h2>
+                <h2 className="text-2xl font-bold">{isEditMode ? "Edit Case" : "Case Details"}</h2>
                 <p className="text-gray-500">{selectedCase.caseNumber}</p>
               </div>
               <button onClick={closeDetails} className="text-2xl">✕</button>
             </div>
 
             <div className="p-6 space-y-6">
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Plaintiff</p>
-                  <p className="font-medium">{selectedCase.plaintiff}</p>
+              {isEditMode ? (
+                <div className="space-y-4">
+                  <input
+                    name="caseNumber" value={editForm.caseNumber || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Case Number"
+                  />
+                  <input
+                    name="plaintiff" value={editForm.plaintiff || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Plaintiff"
+                  />
+                  <input
+                    name="defendant" value={editForm.defendant || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Defendant"
+                  />
+                  <input
+                    name="nextDate" type="date" value={editForm.nextDate || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  />
+                  <textarea
+                    name="description" value={editForm.description || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent h-28" placeholder="Description"
+                  />
+                  <select
+                    name="status" value={editForm.status || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                  >
+                    <option value="">Select Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="Disposed">Disposed</option>
+                  </select>
                 </div>
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Defendant</p>
-                  <p className="font-medium">{selectedCase.defendant}</p>
-                </div>
-              </div>
+              ) : (
+                <>
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Plaintiff</p>
+                      <p className="font-medium">{selectedCase.plaintiff}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Defendant</p>
+                      <p className="font-medium">{selectedCase.defendant}</p>
+                    </div>
+                  </div>
 
-              <div>
-                <p className="text-xs uppercase text-gray-500">Description / Summary</p>
-                <p className="mt-1 text-gray-700">{selectedCase.description || "No description available"}</p>
-              </div>
+                  <div>
+                    <p className="text-xs uppercase text-gray-500">Description / Summary</p>
+                    <p className="mt-1 text-gray-700">{selectedCase.description || "No description available"}</p>
+                  </div>
 
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Filing Date</p>
-                  <p>{selectedCase.filingDate || "-"}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Next Date</p>
-                  <p className="font-bold">{selectedCase.nextDate}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Court</p>
-                  <p>{selectedCase.courtId || selectedCase.courtName}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Status</p>
-                  <p className="capitalize">{selectedCase.status}</p>
-                </div>
-              </div>
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Filing Date</p>
+                      <p>{selectedCase.filingDate || "-"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Next Date</p>
+                      <p className="font-bold">{selectedCase.nextDate}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Court</p>
+                      <p>{selectedCase.court?.name || selectedCase.courtId || selectedCase.courtName}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Status</p>
+                      <p className="capitalize">{selectedCase.status}</p>
+                    </div>
+                  </div>
 
-              <div className="bg-gray-50 p-4 rounded-xl">
-                <p className="text-xs uppercase text-gray-500 mb-2">Office File No.</p>
-                <p className="font-medium">{selectedCase.officeFileNumber}</p>
-              </div>
+                  <div className="bg-gray-50 p-4 rounded-xl">
+                    <p className="text-xs uppercase text-gray-500 mb-2">Office File No.</p>
+                    <p className="font-medium">{selectedCase.officeFileNumber}</p>
+                  </div>
+                </>
+              )}
             </div>
 
-            <div className="p-6 border-t flex justify-end">
-              <button
-                onClick={closeDetails}
-                className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900"
-              >
-                Close
-              </button>
+            <div className="p-6 border-t flex justify-end gap-3">
+              {isEditMode ? (
+                <>
+                  <button onClick={closeDetails} className="px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-100">Cancel</button>
+                  <button onClick={saveEdit} className="px-6 py-3 bg-purple-700 text-white rounded-xl hover:bg-purple-800">Save Changes</button>
+                </>
+              ) : (
+                <>
+                  <button onClick={() => printCaseDetails(selectedCase)} className="px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-100">Print</button>
+                  <button
+                    onClick={closeDetails}
+                    className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900"
+                  >
+                    Close
+                  </button>
+                </>
+              )}
             </div>
           </div>
         </div>

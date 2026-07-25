@@ -1,7 +1,18 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import { printTable } from "../utils/printTable";
+import { useAdminAccess } from "../hooks/useAdminAccess";
 
 export default function Checker() {
+  const { checking, allowed } = useAdminAccess();
+  if (checking) {
+    return <div className="p-6 text-sm text-gray-400 animate-pulse">Checking access…</div>;
+  }
+  if (!allowed) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   const [pendingEntries, setPendingEntries] = useState([]);
   const [approvedEntries, setApprovedEntries] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -109,7 +120,16 @@ export default function Checker() {
     link.click();
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = (data, title) => {
+    const headers = ["Case", "Hearing Date", "Next Date", "Court", "Summary", "Entered By"];
+    const rows = data.map((e) => [e.caseNo, e.hearingDate, e.nextDate, e.court, e.summary, e.enteredBy]);
+    printTable({
+      title,
+      subtitle: `${data.length} record(s)`,
+      headers,
+      rows,
+    });
+  };
 
   return (
     <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-8 print:bg-white print:p-0">
@@ -132,8 +152,8 @@ export default function Checker() {
               <button onClick={() => handleCopy(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Copy</button>
               <button onClick={() => handleExport(pendingEntries, "xls", "Awaiting_Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Excel</button>
               <button onClick={() => handleExport(pendingEntries, "csv", "Awaiting_Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">CSV</button>
-              <button onClick={handlePrint} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">PDF</button>
-              <button onClick={handlePrint} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Print</button>
+              <button onClick={() => handlePrint(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">PDF</button>
+              <button onClick={() => handlePrint(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Print</button>
 
               <div className="relative">
                 <button onClick={() => setShowPendingCols(!showPendingCols)} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50 flex items-center gap-1">Column visibility ▾</button>
@@ -210,8 +230,8 @@ export default function Checker() {
               <button onClick={() => handleCopy(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Copy</button>
               <button onClick={() => handleExport(approvedEntries, "xls", "Recently_Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Excel</button>
               <button onClick={() => handleExport(approvedEntries, "csv", "Recently_Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">CSV</button>
-              <button onClick={handlePrint} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">PDF</button>
-              <button onClick={handlePrint} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Print</button>
+              <button onClick={() => handlePrint(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">PDF</button>
+              <button onClick={() => handlePrint(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Print</button>
 
               <div className="relative">
                 <button onClick={() => setShowApprovedCols(!showApprovedCols)} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50 flex items-center gap-1">Column visibility ▾</button>

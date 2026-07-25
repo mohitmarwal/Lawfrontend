@@ -1,7 +1,25 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { printTable } from "../utils/printTable";
+import { useAdminAccess } from "../hooks/useAdminAccess";
+
+// Large enough to pull the entire dataset in one request (backend's Pageable
+// max page size) so search and print/PDF work across every page.
+const FETCH_ALL_SIZE = 2000;
 
 export default function Bills() {
+  const { checking, allowed } = useAdminAccess();
+  if (checking) {
+    return <div className="p-6 text-sm text-gray-400 animate-pulse">Checking access…</div>;
+  }
+  if (!allowed) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
+  const [lineItems, setLineItems] = useState([]);
+  const [lineDraft, setLineDraft] = useState({ purpose: "", billType: "LUMPSUM", hours: "", rate: "", amount: "" });
   const [bills, setBills] = useState([]);
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -9,6 +27,9 @@ export default function Bills() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showColVisibility, setShowColVisibility] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const [visibleColumns, setVisibleColumns] = useState({
     billNo: true,
@@ -38,8 +59,11 @@ export default function Bills() {
   const fetchBills = async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.get("/api/bills");
-      setBills(response.data || []);
+      // Fetch every bill (not just one page) so search and print/PDF operate
+      // across the full result set; pagination below is client-side.
+      const response = await axiosInstance.get("/api/bills/paged", { params: { page: 0, size: FETCH_ALL_SIZE } });
+      setBills(response.data?.content || []);
+      setPage(0);
     } catch (err) {
       console.error(err);
       setError("Unable to load bills.");
@@ -61,6 +85,9 @@ export default function Bills() {
     b.billNo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     b.caseDetails?.caseNumber?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const totalElements = filteredBills.length;
+  const totalPages = Math.max(1, Math.ceil(filteredBills.length / pageSize));
+  const displayBills = filteredBills.slice(page * pageSize, page * pageSize + pageSize);
 
   const handleDelete = async (id) => {
     if (!window.confirm("Are you sure you want to delete this bill?")) return;
@@ -133,7 +160,19 @@ export default function Bills() {
     e.preventDefault();
     if (!formData.caseDetails.id) return alert("Please select a Case");
     try {
-      await axiosInstance.post("/api/bills", formData);
+      const response = await axiosInstance.post("/api/bills", formData);
+      const billId = response.data?.id;
+
+      for (const item of lineItems) {
+        await axiosInstance.post(`/api/bills/${billId}/line-items`, {
+          purpose: item.purpose,
+          billType: item.billType,
+          hours: item.billType === "HOURLY" ? Number(item.hours) : null,
+          rate: item.billType === "HOURLY" ? Number(item.rate) : null,
+          amount: item.billType === "LUMPSUM" ? Number(item.amount) : null,
+        });
+      }
+
       alert("Bill created successfully!");
       setIsModalOpen(false);
       resetForm();
@@ -152,7 +191,24 @@ export default function Bills() {
       caseDetails: { id: "" },
       status: "PENDING"
     });
+    setLineItems([]);
+    setLineDraft({ purpose: "", billType: "LUMPSUM", hours: "", rate: "", amount: "" });
   };
+
+  const addLineItem = () => {
+    if (!lineDraft.purpose) return;
+    const computedAmount = lineDraft.billType === "HOURLY"
+      ? (Number(lineDraft.hours) || 0) * (Number(lineDraft.rate) || 0)
+      : Number(lineDraft.amount) || 0;
+    setLineItems((prev) => [...prev, { ...lineDraft, computedAmount }]);
+    setLineDraft({ purpose: "", billType: "LUMPSUM", hours: "", rate: "", amount: "" });
+  };
+
+  const removeLineItem = (idx) => {
+    setLineItems((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const lineItemsTotal = lineItems.reduce((sum, item) => sum + item.computedAmount, 0);
 
   const handleCopy = () => {
     const text = filteredBills.map(b =>
@@ -179,7 +235,20 @@ export default function Bills() {
     link.click();
   };
 
-  const handlePrintAll = () => window.print();
+  const handlePrintAll = () => {
+    const headers = ["Bill No", "Date", "Case", "Total", "Received", "Balance", "Status"];
+    const rows = filteredBills.map(b => [
+      b.billNo, b.billDate, b.caseDetails?.caseNumber || "-",
+      `₹${Number(b.total || 0).toLocaleString()}`, `₹${Number(b.received || 0).toLocaleString()}`,
+      `₹${((b.total || 0) - (b.received || 0)).toLocaleString()}`, b.status,
+    ]);
+    printTable({
+      title: "Billing & Retainers",
+      subtitle: `${filteredBills.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers,
+      rows,
+    });
+  };
 
   return (
     <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
@@ -217,7 +286,7 @@ export default function Bills() {
             </div>
           </div>
 
-          <input placeholder="Search bills..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="px-4 py-2 border border-gray-300 bg-white text-gray-900 rounded-xl focus:ring-2 focus:ring-purple-500 w-72" />
+          <input placeholder="Search bills..." value={searchTerm} onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }} className="px-4 py-2 border border-gray-300 bg-white text-gray-900 rounded-xl focus:ring-2 focus:ring-purple-500 w-72" />
         </div>
 
         <div className="overflow-x-auto">
@@ -237,10 +306,10 @@ export default function Bills() {
             <tbody className="divide-y text-gray-700">
               {loading ? (
                 <tr><td colSpan="8" className="p-12 text-center text-gray-400">Loading...</td></tr>
-              ) : filteredBills.length === 0 ? (
+              ) : displayBills.length === 0 ? (
                 <tr><td colSpan="8" className="p-12 text-center text-gray-400">No bills found</td></tr>
               ) : (
-                filteredBills.map((bill) => {
+                displayBills.map((bill) => {
                   const balance = (bill.total || 0) - (bill.received || 0);
                   return (
                     <tr key={bill.id} className="hover:bg-gray-50">
@@ -280,12 +349,21 @@ export default function Bills() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
       {/* New Bill Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <form onSubmit={handleSaveBill} className="bg-white rounded-2xl w-full max-w-md p-6 space-y-5 shadow-2xl">
+          <form onSubmit={handleSaveBill} className="bg-white rounded-2xl w-full max-w-lg p-6 space-y-5 shadow-2xl max-h-[90vh] overflow-y-auto">
             <h2 className="text-2xl font-bold text-gray-900">Create New Bill</h2>
             <div className="space-y-4">
               <select value={formData.caseDetails.id} onChange={(e) => setFormData({ ...formData, caseDetails: { id: e.target.value } })} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl" required>
@@ -294,11 +372,55 @@ export default function Bills() {
               </select>
               <input placeholder="Bill Number" value={formData.billNo} onChange={e => setFormData({...formData, billNo: e.target.value})} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl" required />
               <input type="date" value={formData.billDate} onChange={e => setFormData({...formData, billDate: e.target.value})} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl" required />
+            </div>
+
+            {/* Line items (optional) */}
+            <div className="border-t border-gray-100 pt-4 space-y-3">
+              <h3 className="text-xs font-bold text-gray-500 uppercase tracking-wider">Line items <span className="font-normal normal-case text-gray-400">(optional — adds to the total below)</span></h3>
+
+              {lineItems.length > 0 && (
+                <div className="space-y-1.5">
+                  {lineItems.map((item, idx) => (
+                    <div key={idx} className="flex items-center gap-2 text-sm bg-gray-50 border border-gray-200 rounded-lg px-3 py-2">
+                      <span className="flex-1 truncate">{item.purpose}</span>
+                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${item.billType === "HOURLY" ? "bg-blue-100 text-blue-700" : "bg-gray-200 text-gray-700"}`}>
+                        {item.billType === "HOURLY" ? "Hourly" : "Lumpsum"}
+                      </span>
+                      <span className="font-semibold w-20 text-right">₹{item.computedAmount.toLocaleString()}</span>
+                      <button type="button" onClick={() => removeLineItem(idx)} className="text-gray-400 hover:text-red-600">🗑️</button>
+                    </div>
+                  ))}
+                  <div className="flex justify-between items-center pt-1 text-sm font-bold text-purple-700">
+                    <span>Line items total</span><span>₹{lineItemsTotal.toLocaleString()}</span>
+                  </div>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                <input placeholder="Purpose (e.g. Appearance fees)" value={lineDraft.purpose} onChange={(e) => setLineDraft({ ...lineDraft, purpose: e.target.value })} className="col-span-2 p-2 text-sm border border-gray-300 bg-white text-gray-900 rounded-lg" />
+                <select value={lineDraft.billType} onChange={(e) => setLineDraft({ ...lineDraft, billType: e.target.value })} className="p-2 text-sm border border-gray-300 bg-white text-gray-900 rounded-lg">
+                  <option value="LUMPSUM">Lumpsum</option>
+                  <option value="HOURLY">Hourly</option>
+                </select>
+                {lineDraft.billType === "HOURLY" ? (
+                  <div className="flex gap-2">
+                    <input type="number" placeholder="Hours" value={lineDraft.hours} onChange={(e) => setLineDraft({ ...lineDraft, hours: e.target.value })} className="w-1/2 p-2 text-sm border border-gray-300 bg-white text-gray-900 rounded-lg" />
+                    <input type="number" placeholder="Rate/hr" value={lineDraft.rate} onChange={(e) => setLineDraft({ ...lineDraft, rate: e.target.value })} className="w-1/2 p-2 text-sm border border-gray-300 bg-white text-gray-900 rounded-lg" />
+                  </div>
+                ) : (
+                  <input type="number" placeholder="Amount" value={lineDraft.amount} onChange={(e) => setLineDraft({ ...lineDraft, amount: e.target.value })} className="p-2 text-sm border border-gray-300 bg-white text-gray-900 rounded-lg" />
+                )}
+              </div>
+              <button type="button" onClick={addLineItem} className="px-3 py-1.5 text-xs font-semibold text-purple-700 border border-purple-200 bg-purple-50 rounded-lg hover:bg-purple-100">+ Add line item</button>
+            </div>
+
+            <div className="border-t border-gray-100 pt-4 space-y-4">
               <input type="number" placeholder="Total Amount" value={formData.total} onChange={e => setFormData({...formData, total: e.target.value})} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl" required />
               <input type="number" placeholder="Received Amount" value={formData.received} onChange={e => setFormData({...formData, received: e.target.value})} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl" />
             </div>
-            <div className="flex gap-3 pt-4">
-              <button type="button" onClick={() => setIsModalOpen(false)} className="flex-1 py-3 border border-gray-300 rounded-xl text-gray-700">Cancel</button>
+
+            <div className="flex gap-3 pt-2">
+              <button type="button" onClick={() => { setIsModalOpen(false); resetForm(); }} className="flex-1 py-3 border border-gray-300 rounded-xl text-gray-700">Cancel</button>
               <button type="submit" className="flex-1 py-3 bg-purple-700 text-white rounded-xl">Save Bill</button>
             </div>
           </form>

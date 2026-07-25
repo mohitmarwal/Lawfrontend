@@ -1,5 +1,11 @@
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { printTable, printSections } from "../utils/printTable";
+
+// Large enough to pull the entire matching dataset in one request (backend's
+// Pageable max page size) so search and print/PDF work across every page.
+const FETCH_ALL_SIZE = 2000;
 
 export default function CaseBetweenDates() {
   const [startDate, setStartDate] = useState("2026-07-01");
@@ -11,6 +17,9 @@ export default function CaseBetweenDates() {
   const [showColVisibility, setShowColVisibility] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [isEditMode, setIsEditMode] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const [visibleColumns, setVisibleColumns] = useState({
     offFileNo: true,
@@ -33,10 +42,14 @@ export default function CaseBetweenDates() {
     try {
       setLoading(true);
       setError("");
+      // Fetch every matching row (not just one page) so search and print/PDF
+      // operate across the full result set; pagination below is client-side.
       const response = await axiosInstance.get(
-        `/api/cases/next-date-range?start=${startDate}&end=${endDate}`
+        "/api/cases/next-date-range/paged",
+        { params: { start: startDate, end: endDate, page: 0, size: FETCH_ALL_SIZE } }
       );
-      setCases(response.data || []);
+      setCases(response.data?.content || []);
+      setPage(0);
     } catch (err) {
       console.error("Error evaluating range parameters against API server logs:", err);
       setError("Unable to process targeted timeline query sequence.");
@@ -45,13 +58,16 @@ export default function CaseBetweenDates() {
     }
   };
 
-  const displayRows = cases.filter(c =>
+  const filteredCases = cases.filter(c =>
     c.caseNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.plaintiff?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.defendant?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.officeFileNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (c.courtId || c.courtName)?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const totalElements = filteredCases.length;
+  const totalPages = Math.max(1, Math.ceil(filteredCases.length / pageSize));
+  const displayRows = filteredCases.slice(page * pageSize, page * pageSize + pageSize);
 
   const openDetails = (caseItem) => {
     setSelectedCase(caseItem);
@@ -105,6 +121,41 @@ export default function CaseBetweenDates() {
     link.click();
   };
 
+  const handlePrintTable = () => {
+    const headers = ["Off. File No", "Reg. Case No", "Parties Name", "Court", "Previous Date", "Next Date"];
+    const rows = filteredCases.map(r => [
+      r.officeFileNumber, r.caseNumber, `${r.plaintiff} vs ${r.defendant}`,
+      r.court?.name || r.courtId || r.courtName, r.previousDate, r.nextDate,
+    ]);
+    printTable({
+      title: "Case Between Dates",
+      subtitle: `${startDate} to ${endDate} — ${filteredCases.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers,
+      rows,
+    });
+  };
+
+  const printCaseDetails = (caseItem) => {
+    printSections({
+      title: `Case Details — ${caseItem.caseNumber || ""}`,
+      subtitle: `${caseItem.plaintiff || ""} vs ${caseItem.defendant || ""}`,
+      sections: [
+        { fields: [
+          { label: "Office File No.", value: caseItem.officeFileNumber },
+          { label: "Court", value: caseItem.court?.name || caseItem.courtId || caseItem.courtName },
+        ] },
+        { fields: [
+          { label: "Filing Date", value: caseItem.filingDate },
+          { label: "Next Date", value: caseItem.nextDate },
+        ] },
+        { type: "text", label: "Description / Summary", value: caseItem.description || "No description available" },
+        { fields: [
+          { label: "Status", value: caseItem.status },
+        ] },
+      ],
+    });
+  };
+
   return (
     <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
       <div className="print:hidden">
@@ -119,7 +170,7 @@ export default function CaseBetweenDates() {
           <input
             type="date"
             value={startDate}
-            onChange={(e) => setStartDate(e.target.value)}
+            onChange={(e) => { setStartDate(e.target.value); setPage(0); }}
             className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:ring-1 focus:ring-purple-500 bg-gray-50/50 font-medium text-gray-800"
           />
         </div>
@@ -128,7 +179,7 @@ export default function CaseBetweenDates() {
           <input
             type="date"
             value={endDate}
-            onChange={(e) => setEndDate(e.target.value)}
+            onChange={(e) => { setEndDate(e.target.value); setPage(0); }}
             className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg focus:ring-1 focus:ring-purple-500 bg-gray-50/50 font-medium text-gray-800"
           />
         </div>
@@ -149,9 +200,9 @@ export default function CaseBetweenDates() {
           <div className="flex flex-wrap items-center gap-1.5">
             <button onClick={handleCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Copy</button>
             <button onClick={() => handleExportFile("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Excel</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
+            <button onClick={handlePrintTable} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
             <button onClick={() => handleExportFile("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">CSV</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
+            <button onClick={handlePrintTable} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
 
             <div className="relative">
               <button
@@ -183,7 +234,7 @@ export default function CaseBetweenDates() {
               type="text"
               placeholder="Search data records..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
               className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
             />
           </div>
@@ -227,7 +278,7 @@ export default function CaseBetweenDates() {
                       </td>
                     )}
                     {visibleColumns.court && <td className="p-3 font-medium text-gray-800">{row.court?.name || row.courtId || row.courtName}</td>}
-                    {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || row.lastHearingDate}</td>}
+                    {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || "N/A"}</td>}
                     {visibleColumns.nextDate && <td className="p-3 font-bold text-gray-900 bg-purple-50/20">{row.nextDate}</td>}
                     {visibleColumns.action && (
                       <td className="p-3 flex items-center space-x-1.5 print:hidden">
@@ -255,8 +306,17 @@ export default function CaseBetweenDates() {
         </div>
 
         <div className="p-3 bg-gray-50 border-t border-gray-100 text-[11px] text-gray-400 font-medium flex justify-between items-center">
-          <span>Displaying {displayRows.length} active matching rows</span>
+          <span>Displaying {displayRows.length} of {cases.length} on this page ({totalElements} total in range)</span>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
       {/* View / Edit Modal */}
@@ -358,7 +418,10 @@ export default function CaseBetweenDates() {
                   <button onClick={saveEdit} className="px-6 py-3 bg-purple-700 text-white rounded-xl hover:bg-purple-800">Save Changes</button>
                 </>
               ) : (
-                <button onClick={closeModal} className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900">Close</button>
+                <>
+                  <button onClick={() => printCaseDetails(selectedCase)} className="px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-100">Print</button>
+                  <button onClick={closeModal} className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900">Close</button>
+                </>
               )}
             </div>
           </div>

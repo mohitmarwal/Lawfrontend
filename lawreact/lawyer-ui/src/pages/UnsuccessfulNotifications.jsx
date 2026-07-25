@@ -1,5 +1,13 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { printTable } from "../utils/printTable";
+import { NEW_UI } from "../config/ui";
+
+// Large enough to pull the entire dataset in one request (backend's Pageable
+// max page size) so search and print/PDF work across every page.
+const FETCH_ALL_SIZE = 2000;
 
 const formatDateTime = (value) => {
   if (!value) return "-";
@@ -10,12 +18,19 @@ const formatDateTime = (value) => {
   }
 };
 
-export default function UnsuccessfulNotifications() {
+export default function UnsuccessfulNotifications({ embedded = false }) {
+  if (NEW_UI && !embedded) {
+    return <Navigate to="/notifications/global" replace />;
+  }
+
   const [notifications, setNotifications] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showColVisibility, setShowColVisibility] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const [visibleColumns, setVisibleColumns] = useState({
     referenceNo: true,
@@ -33,8 +48,13 @@ export default function UnsuccessfulNotifications() {
     try {
       setLoading(true);
       setError("");
-      const response = await axiosInstance.get("/api/notifications/status/FAILED");
-      setNotifications(response.data || []);
+      // Fetch every matching row (not just one page) so search and print/PDF
+      // operate across the full result set; pagination below is client-side.
+      const response = await axiosInstance.get("/api/notifications/status/FAILED/paged", {
+        params: { page: 0, size: FETCH_ALL_SIZE },
+      });
+      setNotifications(response.data?.content || []);
+      setPage(0);
     } catch (err) {
       console.error("Error loading unsuccessful notifications:", err);
       setError("Unable to load failed dispatches.");
@@ -44,12 +64,26 @@ export default function UnsuccessfulNotifications() {
     }
   };
 
-  const displayRows = notifications.filter(
+  const filteredNotifications = notifications.filter(
     (n) =>
       n.referenceNo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       n.channel?.toLowerCase().includes(searchTerm.toLowerCase()) ||
       n.message?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const totalElements = filteredNotifications.length;
+  const totalPages = Math.max(1, Math.ceil(filteredNotifications.length / pageSize));
+  const displayRows = filteredNotifications.slice(page * pageSize, page * pageSize + pageSize);
+
+  const handlePrint = () => {
+    const headers = ["Reference No", "Channel", "Message", "Sent At", "Status"];
+    const rows = filteredNotifications.map((n) => [n.referenceNo, n.channel, n.message, formatDateTime(n.sentAt), n.status]);
+    printTable({
+      title: "Unsuccessful Dispatches",
+      subtitle: `${filteredNotifications.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers,
+      rows,
+    });
+  };
 
   return (
     <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
@@ -72,7 +106,7 @@ export default function UnsuccessfulNotifications() {
               Failed: {displayRows.length}
             </span>
             <button
-              onClick={() => window.print()}
+              onClick={handlePrint}
               className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100"
             >
               Print Log
@@ -108,7 +142,7 @@ export default function UnsuccessfulNotifications() {
             type="text"
             placeholder="Search failed dispatches..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
             className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
           />
         </div>
@@ -171,6 +205,15 @@ export default function UnsuccessfulNotifications() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
     </div>
   );

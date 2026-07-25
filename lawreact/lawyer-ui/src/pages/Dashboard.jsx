@@ -1,7 +1,79 @@
 import React, { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
 
+// Cards that map to an existing page in the app: clicking "More info" just
+// navigates there (Cases page also gets which tab to preselect).
+const CARD_DESTINATIONS = {
+  disposed: { path: "/cases/all", state: { activeTab: "disposed" } },
+  pending: { path: "/cases/all", state: { activeTab: "pending" } },
+  notices: { path: "/notices/hub" },
+  tasks: { path: "/tasks/all" },
+};
+
+// Cards with no dedicated page: fetch the underlying records and render them
+// in an ad-hoc table inside the modal instead.
+const CARD_TABLES = {
+  dates: {
+    title: "Cases With a Scheduled Hearing Date",
+    columns: ["Case No.", "Parties", "Next Date", "Court"],
+    fetch: async () => {
+      const res = await axiosInstance.get("/api/cases/paged", { params: { page: 0, size: 2000 } });
+      return (res.data?.content || [])
+        .filter((c) => c.nextDate)
+        .map((c) => [c.caseNumber || "-", `${c.plaintiff || ""} vs ${c.defendant || ""}`, c.nextDate, c.court?.name || "-"]);
+    },
+  },
+  approvals: {
+    title: "Hearing Entries Awaiting Approval",
+    columns: ["Case No.", "Hearing Date", "Next Date", "Summary"],
+    fetch: async () => {
+      const res = await axiosInstance.get("/api/hearing-dates");
+      return (res.data || [])
+        .filter((h) => !h.approved)
+        .map((h) => [h.caseDetails?.caseNumber || "-", h.hearingDate || "-", h.nextDate || "-", h.summary || "-"]);
+    },
+  },
+  noticeApprovals: {
+    title: "Notices Awaiting Approval",
+    columns: ["Reference No.", "Office File No.", "Case", "Notice Date"],
+    fetch: async () => {
+      const res = await axiosInstance.get("/api/notices");
+      return (res.data || [])
+        .filter((n) => !n.approved)
+        .map((n) => [n.referenceNo || "-", n.officeFileNo || "-", n.caseDetails?.caseNumber || "-", n.noticeDate || "-"]);
+    },
+  },
+  limitation: {
+    title: "Cases With Limitation Beginning Within 30 Days",
+    columns: ["Case No.", "Parties", "Limitation Date"],
+    fetch: async () => {
+      const res = await axiosInstance.get("/api/cases/paged", { params: { page: 0, size: 2000 } });
+      const today = new Date(); today.setHours(0, 0, 0, 0);
+      const in30Days = new Date(today); in30Days.setDate(in30Days.getDate() + 30);
+      return (res.data?.content || [])
+        .filter((c) => {
+          if (!c.limitationDate) return false;
+          const d = new Date(c.limitationDate);
+          return d >= today && d <= in30Days;
+        })
+        .map((c) => [c.caseNumber || "-", `${c.plaintiff || ""} vs ${c.defendant || ""}`, c.limitationDate]);
+    },
+  },
+  filed: {
+    title: "Filed Suit / Complaint Cases",
+    columns: ["Case No.", "Parties", "Case Type"],
+    fetch: async () => {
+      const res = await axiosInstance.get("/api/cases/paged", { params: { page: 0, size: 2000 } });
+      return (res.data?.content || [])
+        .filter((c) => c.caseType && ["SUIT", "COMPLAINT"].includes(c.caseType.toUpperCase()))
+        .map((c) => [c.caseNumber || "-", `${c.plaintiff || ""} vs ${c.defendant || ""}`, c.caseType]);
+    },
+  },
+};
+
 export default function Dashboard() {
+  const navigate = useNavigate();
   const [stats, setStats] = useState({
     disposedCases: 0,
     pendingCases: 0,
@@ -19,44 +91,49 @@ export default function Dashboard() {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedHearing, setSelectedHearing] = useState(null);
   const [modalType, setModalType] = useState(null); // For card modals
+  const [modalRows, setModalRows] = useState([]);
+  const [modalLoading, setModalLoading] = useState(false);
+  const [isEditMode, setIsEditMode] = useState(false);
+  const [editForm, setEditForm] = useState({});
+  const [saving, setSaving] = useState(false);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      setError("");
+
+      const todayStr = new Date().toISOString().split('T')[0];
+
+      const [summaryRes, hearingsRes] = await Promise.all([
+        axiosInstance.get("/api/dashboard/summary"),
+        axiosInstance.get(`/api/cases/next-date-range?start=${todayStr}&end=${todayStr}`).catch(() => ({ data: [] }))
+      ]);
+
+      if (summaryRes.data) {
+        const data = summaryRes.data;
+        setStats({
+          disposedCases: data.disposedCases || 0,
+          pendingCases: data.pendingCases || 0,
+          pendingDates: data.pendingDates || 0,
+          pendingApprovals: data.pendingApprovals || 0,
+          notices: data.notices || 0,
+          noticePendingApprovals: data.noticePendingApprovals || 0,
+          pendingTasks: data.pendingTasks || 0,
+          limitationBegins: data.limitationBegins || 0,
+          filedSuit: data.filedSuitComplaint || 0
+        });
+      }
+
+      setHearings(hearingsRes.data || []);
+    } catch (err) {
+      console.error("Dashboard Fetch Error:", err);
+      setError("Failed to synchronize metric indices from the backend server.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const fetchDashboardData = async () => {
-      try {
-        setLoading(true);
-        setError("");
-
-        const todayStr = new Date().toISOString().split('T')[0];
-
-        const [summaryRes, hearingsRes] = await Promise.all([
-          axiosInstance.get("/api/dashboard/summary"),
-          axiosInstance.get(`/api/cases/next-date-range?start=${todayStr}&end=${todayStr}`).catch(() => ({ data: [] }))
-        ]);
-
-        if (summaryRes.data) {
-          const data = summaryRes.data;
-          setStats({
-            disposedCases: data.disposedCases || 0,
-            pendingCases: data.pendingCases || 0,
-            pendingDates: data.pendingDates || 0,
-            pendingApprovals: data.pendingApprovals || 0,
-            notices: data.notices || 0,
-            noticePendingApprovals: data.noticePendingApprovals || 0,
-            pendingTasks: data.pendingTasks || 0,
-            limitationBegins: data.limitationBegins || 0,
-            filedSuit: data.filedSuitComplaint || 0
-          });
-        }
-
-        setHearings(hearingsRes.data || []);
-      } catch (err) {
-        console.error("Dashboard Fetch Error:", err);
-        setError("Failed to synchronize metric indices from the backend server.");
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchDashboardData();
   }, []);
 
@@ -68,18 +145,67 @@ export default function Dashboard() {
 
   const openHearingDetails = (hearing) => {
     setSelectedHearing(hearing);
+    setIsEditMode(false);
+  };
+
+  const openHearingEdit = (hearing) => {
+    setSelectedHearing(hearing);
+    setEditForm({
+      nextDate: hearing.nextDate || "",
+      status: hearing.status || "Pending",
+      description: hearing.description || "",
+    });
+    setIsEditMode(true);
   };
 
   const closeHearingDetails = () => {
     setSelectedHearing(null);
+    setIsEditMode(false);
   };
 
-  const openCardModal = (type) => {
+  const handleEditChange = (e) => {
+    const { name, value } = e.target;
+    setEditForm((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const saveHearingEdit = async () => {
+    setSaving(true);
+    try {
+      const payload = { ...selectedHearing, ...editForm };
+      await axiosInstance.put(`/api/cases/${selectedHearing.id}`, payload);
+      closeHearingDetails();
+      fetchDashboardData();
+    } catch (err) {
+      alert("Failed to update hearing.");
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const openCardModal = async (type) => {
+    const destination = CARD_DESTINATIONS[type];
+    if (destination) {
+      navigate(destination.path, destination.state ? { state: destination.state } : undefined);
+      return;
+    }
+
     setModalType(type);
+    setModalRows([]);
+    setModalLoading(true);
+    try {
+      const table = CARD_TABLES[type];
+      const rows = table ? await table.fetch() : [];
+      setModalRows(rows);
+    } catch (err) {
+      console.error("Failed to load card detail data:", err);
+    } finally {
+      setModalLoading(false);
+    }
   };
 
   const closeCardModal = () => {
     setModalType(null);
+    setModalRows([]);
   };
 
   const handleCopyText = () => {
@@ -142,19 +268,9 @@ export default function Dashboard() {
   return (
     <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6">
       {/* Top Header Section */}
-      <div className="flex justify-between items-start">
-        <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-xs text-gray-500 mt-0.5">At-a-glance command centre for Sarda & Associates.</p>
-        </div>
-        <div className="flex space-x-3">
-          <button className="px-4 py-2 text-xs font-semibold text-gray-700 bg-white border border-gray-200 rounded-lg shadow-2xs hover:bg-gray-50">
-            📑 Generate Image
-          </button>
-          <button className="px-4 py-2 text-xs font-semibold text-white bg-purple-700 rounded-lg shadow-2xs hover:bg-purple-800">
-            📥 Generate PDF
-          </button>
-        </div>
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
+        <p className="text-xs text-gray-500 mt-0.5">At-a-glance command centre for Sarda & Associates.</p>
       </div>
 
       {error && <div className="p-4 bg-red-50 text-red-700 rounded-lg text-sm">⚠️ {error}</div>}
@@ -258,7 +374,13 @@ export default function Dashboard() {
                       >
                         👁️
                       </button>
-                      <button className="p-1 text-amber-600 hover:bg-amber-50 rounded" title="Modify Row">✏️</button>
+                      <button
+                        onClick={() => openHearingEdit(row)}
+                        className="p-1 text-amber-600 hover:bg-amber-50 rounded"
+                        title="Modify Row"
+                      >
+                        ✏️
+                      </button>
                     </td>
                   </tr>
                 ))
@@ -271,17 +393,53 @@ export default function Dashboard() {
       {/* Card Modal */}
       {modalType && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6">
-            <h2 className="text-xl font-bold mb-4">More Information</h2>
-            <p className="text-gray-600">
-              Detailed breakdown for <strong>{modalType}</strong> will be shown here.
-            </p>
-            <div className="mt-6 flex justify-end">
+          <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-auto">
+            <div className="p-6 border-b flex items-center justify-between">
+              <h2 className="text-xl font-bold text-gray-900">{CARD_TABLES[modalType]?.title || "More Information"}</h2>
+              <button onClick={closeCardModal} className="text-2xl text-gray-400 hover:text-gray-600">✕</button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+                    {(CARD_TABLES[modalType]?.columns || []).map((col) => (
+                      <th key={col} className="p-3">{col}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-gray-700">
+                  {modalLoading ? (
+                    <tr>
+                      <td colSpan={(CARD_TABLES[modalType]?.columns || []).length || 1} className="p-8 text-center text-gray-400 animate-pulse">
+                        Loading records...
+                      </td>
+                    </tr>
+                  ) : modalRows.length === 0 ? (
+                    <tr>
+                      <td colSpan={(CARD_TABLES[modalType]?.columns || []).length || 1} className="p-8 text-center text-gray-400">
+                        No records found.
+                      </td>
+                    </tr>
+                  ) : (
+                    modalRows.map((row, idx) => (
+                      <tr key={idx} className="hover:bg-gray-50/50">
+                        {row.map((cell, cellIdx) => (
+                          <td key={cellIdx} className="p-3">{cell}</td>
+                        ))}
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="p-6 border-t flex justify-end">
               <button
                 onClick={closeCardModal}
                 className="px-6 py-2 bg-gray-800 text-white rounded-xl hover:bg-gray-900"
               >
-                Close
+                ← Back
               </button>
             </div>
           </div>
@@ -294,48 +452,86 @@ export default function Dashboard() {
           <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-auto">
             <div className="p-6 border-b flex justify-between items-center">
               <div>
-                <h2 className="text-2xl font-bold">Hearing Details</h2>
+                <h2 className="text-2xl font-bold">{isEditMode ? "Edit Hearing" : "Hearing Details"}</h2>
                 <p className="text-gray-500">{selectedHearing.caseNumber}</p>
               </div>
               <button onClick={closeHearingDetails} className="text-2xl">✕</button>
             </div>
 
-            <div className="p-6 space-y-6">
-              <div className="grid grid-cols-2 gap-6">
+            {isEditMode ? (
+              <div className="p-6 space-y-4">
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Plaintiff</p>
-                  <p className="font-medium">{selectedHearing.plaintiff}</p>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Next Date</label>
+                  <input
+                    type="date" name="nextDate" value={editForm.nextDate || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500"
+                  />
                 </div>
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Defendant</p>
-                  <p className="font-medium">{selectedHearing.defendant}</p>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Status</label>
+                  <select
+                    name="status" value={editForm.status || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option value="Pending">Pending</option>
+                    <option value="Disposed">Disposed</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 mb-1">Case Summary</label>
+                  <textarea
+                    name="description" value={editForm.description || ""} onChange={handleEditChange}
+                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 h-28"
+                  />
                 </div>
               </div>
-
-              <div>
-                <p className="text-xs uppercase text-gray-500">Case Summary</p>
-                <p className="mt-1 text-gray-700">{selectedHearing.description || "No summary available"}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Next Date</p>
-                  <p>{selectedHearing.nextDate}</p>
+            ) : (
+              <div className="p-6 space-y-6">
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-xs uppercase text-gray-500">Plaintiff</p>
+                    <p className="font-medium">{selectedHearing.plaintiff}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase text-gray-500">Defendant</p>
+                    <p className="font-medium">{selectedHearing.defendant}</p>
+                  </div>
                 </div>
+
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Court</p>
-                  <p>{selectedHearing.courtId || "District Court"}</p>
+                  <p className="text-xs uppercase text-gray-500">Case Summary</p>
+                  <p className="mt-1 text-gray-700">{selectedHearing.description || "No summary available"}</p>
+                </div>
+
+                <div className="grid grid-cols-2 gap-6">
+                  <div>
+                    <p className="text-xs uppercase text-gray-500">Next Date</p>
+                    <p>{selectedHearing.nextDate}</p>
+                  </div>
+                  <div>
+                    <p className="text-xs uppercase text-gray-500">Court</p>
+                    <p>{selectedHearing.courtId || "District Court"}</p>
+                  </div>
                 </div>
               </div>
-            </div>
+            )}
 
-            <div className="p-6 border-t flex justify-end">
-              <button
-                onClick={closeHearingDetails}
-                className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900"
-              >
-                Close
-              </button>
+            <div className="p-6 border-t flex justify-end gap-3">
+              {isEditMode ? (
+                <>
+                  <button onClick={closeHearingDetails} className="px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-100">Cancel</button>
+                  <button onClick={saveHearingEdit} disabled={saving} className="px-6 py-3 bg-purple-700 text-white rounded-xl hover:bg-purple-800 disabled:bg-purple-400">
+                    {saving ? "Saving..." : "Save Changes"}
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={closeHearingDetails}
+                  className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900"
+                >
+                  Close
+                </button>
+              )}
             </div>
           </div>
         </div>

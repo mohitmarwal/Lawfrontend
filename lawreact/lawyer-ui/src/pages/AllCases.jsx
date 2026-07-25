@@ -1,7 +1,26 @@
 import React, { useState, useEffect } from "react";
+import { useLocation } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { NEW_UI } from "../config/ui";
+import { printTable, printSections } from "../utils/printTable";
+import AddNewCase from "./AddNewCase";
+import CaseForAParticularDate from "./CaseForAParticularDate";
+import CaseBetweenDates from "./CaseBetweenDates";
+import CaseBeforeDates from "./CaseBeforeDates";
+import DailyBoard from "./DailyBoard";
+import { useAdminAccess } from "../hooks/useAdminAccess";
+import { useCurrentUser } from "../hooks/useCurrentUser";
+
+// Large enough to pull the entire matching dataset in one request (backend's
+// Pageable max page size) so search and print/PDF work across every page,
+// not just the 20 rows currently shown on screen.
+const FETCH_ALL_SIZE = 2000;
 
 export default function AllCases() {
+  const location = useLocation();
+  const { allowed: isAdminUser } = useAdminAccess();
+  const { user: currentUser } = useCurrentUser();
   const [cases, setCases] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
@@ -9,6 +28,9 @@ export default function AllCases() {
   const [showColVisibility, setShowColVisibility] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [isEditMode, setIsEditMode] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const [visibleColumns, setVisibleColumns] = useState({
     offFileNo: true,
@@ -22,17 +44,92 @@ export default function AllCases() {
   });
 
   const [editForm, setEditForm] = useState({});
+  const [courtsList, setCourtsList] = useState([]);
+  const [associatesList, setAssociatesList] = useState([]);
 
   useEffect(() => {
-    fetchAllCases();
+    axiosInstance.get("/api/courts").then((res) => setCourtsList(res.data || [])).catch((err) => console.error("Error loading courts:", err));
+    axiosInstance.get("/api/users").then((res) => setAssociatesList(res.data || [])).catch((err) => console.error("Error loading associates:", err));
   }, []);
 
+  // New-UI only: consolidates AllCases/PendingCases/DisposeOfCase, plus the
+  // New Case / date-filter / daily-board tools, into buttons on this one
+  // page instead of separate sidebar entries.
+  const [activeTab, setActiveTab] = useState(location.state?.activeTab || "all");
+  const [view, setView] = useState("list"); // list | new | particular-date | between-dates | before-dates | daily-board
+  const [tabCounts, setTabCounts] = useState({ all: 0, pending: 0, disposed: 0, mine: 0 });
+  const [currentUserId, setCurrentUserId] = useState(null);
+
+  useEffect(() => {
+    if (!NEW_UI) return;
+    const resolveCurrentUser = async () => {
+      try {
+        const token = localStorage.getItem("token");
+        if (!token) return;
+        const base64Url = token.split(".")[1];
+        const base64 = base64Url.replace(/-/g, "+").replace(/_/g, "/");
+        const jsonPayload = decodeURIComponent(
+          window.atob(base64).split("").map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
+        );
+        const decoded = JSON.parse(jsonPayload);
+        const email = decoded.sub || decoded.email;
+        if (!email) return;
+        const res = await axiosInstance.get(`/api/users/email/${email}`);
+        setCurrentUserId(res.data?.id || null);
+      } catch (err) {
+        console.error("Could not resolve current user for My cases tab:", err);
+      }
+    };
+    resolveCurrentUser();
+  }, []);
+
+  useEffect(() => {
+    if (!NEW_UI) return;
+    const fetchCounts = async () => {
+      try {
+        const [allRes, pendingRes, disposedRes] = await Promise.all([
+          axiosInstance.get("/api/cases/paged", { params: { page: 0, size: 1 } }),
+          axiosInstance.get("/api/cases/status/Pending/paged", { params: { page: 0, size: 1 } }),
+          axiosInstance.get("/api/cases/status/Disposed/paged", { params: { page: 0, size: 1 } }),
+        ]);
+        setTabCounts((prev) => ({
+          ...prev,
+          all: allRes.data?.totalElements || 0,
+          pending: pendingRes.data?.totalElements || 0,
+          disposed: disposedRes.data?.totalElements || 0,
+        }));
+      } catch (err) {
+        console.error("Could not load case tab counts:", err);
+      }
+    };
+    fetchCounts();
+  }, [cases]);
+
+  useEffect(() => {
+    if (view !== "list") return;
+    fetchAllCases();
+  }, [activeTab, currentUserId, view]);
+
   const fetchAllCases = async () => {
+    if (NEW_UI && activeTab === "mine" && !currentUserId) return;
     try {
       setLoading(true);
       setError("");
-      const response = await axiosInstance.get("/api/cases");
-      setCases(response.data || []);
+
+      const endpoint = !NEW_UI ? "/api/cases/paged"
+        : activeTab === "pending" ? "/api/cases/status/Pending/paged"
+        : activeTab === "disposed" ? "/api/cases/status/Disposed/paged"
+        : activeTab === "mine" ? `/api/cases/lawyer/${currentUserId}/paged`
+        : "/api/cases/paged";
+
+      // Fetch every matching row (not just one page) so search and print/PDF
+      // operate across the full result set; pagination below is client-side.
+      const response = await axiosInstance.get(endpoint, { params: { page: 0, size: FETCH_ALL_SIZE } });
+      setCases(response.data?.content || []);
+      setPage(0);
+      if (NEW_UI && activeTab === "mine") {
+        setTabCounts((prev) => ({ ...prev, mine: response.data?.totalElements || 0 }));
+      }
     } catch (err) {
       console.error("Error loading complete litigation directory:", err);
       setError("Failed to fetch full directory records from the API server.");
@@ -41,7 +138,12 @@ export default function AllCases() {
     }
   };
 
-  const displayRows = cases.filter(c =>
+  const changeTab = (tab) => {
+    setActiveTab(tab);
+    setPage(0);
+  };
+
+  const filteredCases = cases.filter(c =>
     c.caseNumber?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.plaintiff?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.defendant?.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -49,6 +151,9 @@ export default function AllCases() {
     c.status?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     (c.courtId || c.courtName)?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const totalElements = filteredCases.length;
+  const totalPages = Math.max(1, Math.ceil(filteredCases.length / pageSize));
+  const displayRows = filteredCases.slice(page * pageSize, page * pageSize + pageSize);
 
   const openDetails = (caseItem) => {
     setSelectedCase(caseItem);
@@ -57,7 +162,11 @@ export default function AllCases() {
 
   const openEdit = (caseItem) => {
     setSelectedCase(caseItem);
-    setEditForm({ ...caseItem });
+    setEditForm({
+      ...caseItem,
+      courtId: caseItem.court?.id || "",
+      assignedUserId: caseItem.assignedUser?.id || "",
+    });
     setIsEditMode(true);
   };
 
@@ -73,7 +182,14 @@ export default function AllCases() {
 
   const saveEdit = async () => {
     try {
-      await axiosInstance.put(`/api/cases/${selectedCase.id}`, editForm);
+      const payload = {
+        ...editForm,
+        court: editForm.courtId ? { id: editForm.courtId } : null,
+        assignedUser: editForm.assignedUserId ? { id: editForm.assignedUserId } : null,
+      };
+      delete payload.courtId;
+      delete payload.assignedUserId;
+      await axiosInstance.put(`/api/cases/${selectedCase.id}`, payload);
       alert("Case updated successfully!");
       closeModal();
       fetchAllCases();
@@ -102,16 +218,114 @@ export default function AllCases() {
     link.click();
   };
 
+  const handlePrintTable = () => {
+    const headers = ["Off. File No", "Reg. Case No", "Parties Name", "Court", "Previous Date", "Next Date", "Status"];
+    const rows = filteredCases.map(r => [
+      r.officeFileNumber, r.caseNumber, `${r.plaintiff} vs ${r.defendant}`,
+      r.court?.name || r.courtId || r.courtName, r.previousDate, r.nextDate,
+      r.status?.toLowerCase().startsWith("disp") ? "Disposed of" : "Pending",
+    ]);
+    const tabLabel = activeTab === "pending" ? "Pending cases" : activeTab === "disposed" ? "Disposed cases" : activeTab === "mine" ? "My cases" : "All cases";
+    printTable({
+      title: "Cases",
+      subtitle: `${tabLabel} — ${filteredCases.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers,
+      rows,
+    });
+  };
+
+  const printCaseDetails = (caseItem) => {
+    printSections({
+      title: `Case Details — ${caseItem.caseNumber || ""}`,
+      subtitle: `${caseItem.plaintiff || ""} vs ${caseItem.defendant || ""}`,
+      sections: [
+        { fields: [
+          { label: "Case Number", value: caseItem.caseNumber },
+          { label: "Office File No.", value: caseItem.officeFileNumber },
+        ] },
+        { fields: [
+          { label: "Plaintiff", value: caseItem.plaintiff },
+          { label: "Defendant", value: caseItem.defendant },
+        ] },
+        { fields: [
+          { label: "Filing Date", value: caseItem.filingDate },
+          { label: "Next Date", value: caseItem.nextDate },
+        ] },
+        { fields: [
+          { label: "Court", value: caseItem.court?.name || caseItem.courtId || caseItem.courtName },
+          { label: "Assigned Associate / Lawyer", value: caseItem.assignedUser ? `${caseItem.assignedUser.name || ""} ${caseItem.assignedUser.surname || ""}`.trim() : "-" },
+        ] },
+        { fields: [
+          { label: "Case Type", value: caseItem.caseType },
+          { label: "Matter Type", value: caseItem.matterType },
+          { label: "Limitation Date", value: caseItem.limitationDate },
+        ] },
+        { type: "text", label: "Description / Summary", value: caseItem.description || "No description available" },
+        { fields: [
+          { label: "Status", value: caseItem.status },
+        ] },
+      ],
+    });
+  };
+
+  const toolButtonClass = (key) =>
+    `px-3 py-1.5 text-xs font-medium rounded-md border ${
+      view === key
+        ? "bg-purple-700 text-white border-purple-700"
+        : "text-gray-700 bg-gray-50 border-gray-200 hover:bg-gray-100"
+    }`;
+
   return (
     <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
       {/* Title Header Section */}
-      <div className="border-b border-gray-100 pb-4">
-        <span className="text-xs font-semibold text-gray-400 print:hidden">Cases / Directories</span>
-        <h1 className="text-2xl font-black text-gray-900 mt-1">All Cases</h1>
-        <p className="text-xs text-gray-400 mt-0.5">Full directory of every registered matter.</p>
+      <div className="border-b border-gray-100 pb-4 flex items-center justify-between flex-wrap gap-3">
+        <div>
+          <span className="text-xs font-semibold text-gray-400 print:hidden">Cases / Directories</span>
+          <h1 className="text-2xl font-black text-gray-900 mt-1">Cases</h1>
+          <p className="text-xs text-gray-400 mt-0.5">Full directory of every registered matter.</p>
+        </div>
+        {NEW_UI && (
+          <div className="flex flex-wrap gap-1.5 print:hidden">
+            <button onClick={() => setView("new")} className={toolButtonClass("new")}>+ New case</button>
+            <button onClick={() => setView("list")} className={toolButtonClass("list")}>Cases list</button>
+            <button onClick={() => setView("particular-date")} className={toolButtonClass("particular-date")}>Particular date</button>
+            <button onClick={() => setView("between-dates")} className={toolButtonClass("between-dates")}>Between dates</button>
+            <button onClick={() => setView("before-dates")} className={toolButtonClass("before-dates")}>Before dates</button>
+            <button onClick={() => setView("daily-board")} className={toolButtonClass("daily-board")}>Daily board</button>
+          </div>
+        )}
       </div>
 
       {error && <div className="text-xs text-red-600 font-semibold">{error}</div>}
+
+      {view === "new" && <AddNewCase />}
+      {view === "particular-date" && <CaseForAParticularDate />}
+      {view === "between-dates" && <CaseBetweenDates />}
+      {view === "before-dates" && <CaseBeforeDates />}
+      {view === "daily-board" && <DailyBoard />}
+
+      {view === "list" && (
+      <>
+      {NEW_UI && (
+        <div className="flex gap-1.5 -mt-2">
+          {[
+            ["all", `All cases (${tabCounts.all})`],
+            ["pending", `Pending (${tabCounts.pending})`],
+            ["disposed", `Disposed (${tabCounts.disposed})`],
+            ["mine", "My cases"],
+          ].map(([key, label]) => (
+            <button
+              key={key}
+              onClick={() => changeTab(key)}
+              className={`px-3 py-1.5 text-xs font-semibold rounded-md ${
+                activeTab === key ? "bg-purple-100 text-purple-700" : "text-gray-500 hover:bg-gray-50"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Main Table Layout Panel */}
       <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
@@ -121,9 +335,9 @@ export default function AllCases() {
           <div className="flex flex-wrap items-center gap-1.5">
             <button onClick={handleCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Copy</button>
             <button onClick={() => handleExportFile("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Excel</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
+            <button onClick={handlePrintTable} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
             <button onClick={() => handleExportFile("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">CSV</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
+            <button onClick={handlePrintTable} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
 
             <div className="relative">
               <button onClick={() => setShowColVisibility(!showColVisibility)} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 flex items-center gap-1">
@@ -152,7 +366,7 @@ export default function AllCases() {
               type="text"
               placeholder="Search complete system directory..."
               value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
+              onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
               className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
             />
           </div>
@@ -199,7 +413,7 @@ export default function AllCases() {
                         </td>
                       )}
                       {visibleColumns.court && <td className="p-3 font-medium text-gray-800">{row.court?.name || row.courtId || row.courtName}</td>}
-                      {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || row.lastHearingDate || "N/A"}</td>}
+                      {visibleColumns.prevDate && <td className="p-3 text-gray-500">{row.previousDate || "N/A"}</td>}
                       {visibleColumns.nextDate && <td className="p-3 font-bold text-gray-900">{row.nextDate || "N/A"}</td>}
                       {visibleColumns.status && (
                         <td className="p-3">
@@ -238,9 +452,20 @@ export default function AllCases() {
 
         {/* Dynamic Summary Stats Counter */}
         <div className="p-3 bg-gray-50 border-t border-gray-100 text-[11px] text-gray-400 font-medium flex justify-between items-center">
-          <span>Displaying {displayRows.length} out of {cases.length} index folder entries total</span>
+          <span>Displaying {displayRows.length} of {cases.length} on this page ({totalElements} total across all pages)</span>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
+      </>
+      )}
 
       {/* View / Edit Modal */}
       {selectedCase && (
@@ -258,39 +483,150 @@ export default function AllCases() {
               {isEditMode ? (
                 // Edit Form
                 <div className="space-y-4">
-                  <input
-                    name="caseNumber" value={editForm.caseNumber || ""} onChange={handleEditChange}
-                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Case Number"
-                  />
-                  <input
-                    name="plaintiff" value={editForm.plaintiff || ""} onChange={handleEditChange}
-                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Plaintiff"
-                  />
-                  <input
-                    name="defendant" value={editForm.defendant || ""} onChange={handleEditChange}
-                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Defendant"
-                  />
-                  <input
-                    name="nextDate" type="date" value={editForm.nextDate || ""} onChange={handleEditChange}
-                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                  />
-                  <textarea
-                    name="description" value={editForm.description || ""} onChange={handleEditChange}
-                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent h-28" placeholder="Description"
-                  />
-                  <select
-                    name="status" value={editForm.status || ""} onChange={handleEditChange}
-                    className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                  >
-                    <option value="">Select Status</option>
-                    <option value="Pending">Pending</option>
-                    <option value="Filed">Filed</option>
-                    <option value="Disposed">Disposed</option>
-                  </select>
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Case Number</label>
+                      <input
+                        name="caseNumber" value={editForm.caseNumber || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Case Number"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Office File Number</label>
+                      <input
+                        name="officeFileNumber" value={editForm.officeFileNumber || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Office File Number"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Plaintiff</label>
+                      <input
+                        name="plaintiff" value={editForm.plaintiff || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Plaintiff"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Defendant</label>
+                      <input
+                        name="defendant" value={editForm.defendant || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Defendant"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Filing Date</label>
+                      <input
+                        name="filingDate" type="date" value={editForm.filingDate || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Next Date</label>
+                      <input
+                        name="nextDate" type="date" value={editForm.nextDate || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Court</label>
+                      <select
+                        name="courtId" value={editForm.courtId || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      >
+                        <option value="">Select Court</option>
+                        {courtsList.map((court) => (
+                          <option key={court.id} value={court.id}>{court.name} — {court.location}</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Assigned Associate / Lawyer</label>
+                      {isAdminUser ? (
+                        <select
+                          name="assignedUserId" value={editForm.assignedUserId || ""} onChange={handleEditChange}
+                          className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        >
+                          <option value="">Select Associate</option>
+                          {associatesList.map((associate) => (
+                            <option key={associate.id} value={associate.id}>{associate.name} {associate.surname} ({associate.email})</option>
+                          ))}
+                        </select>
+                      ) : (
+                        <select disabled value={editForm.assignedUserId || ""} className="w-full p-3 border border-gray-300 bg-gray-100 text-gray-500 rounded-lg">
+                          <option value={editForm.assignedUserId || ""}>
+                            {currentUser ? `${currentUser.name} ${currentUser.surname} (${currentUser.email})` : "Loading..."}
+                          </option>
+                        </select>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-4">
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Case Type</label>
+                      <input
+                        name="caseType" value={editForm.caseType || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="e.g. Civil Suit"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Matter Type</label>
+                      <input
+                        name="matterType" value={editForm.matterType || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="e.g. Property Dispute"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 mb-1">Limitation Date</label>
+                      <input
+                        name="limitationDate" type="date" value={editForm.limitationDate || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Description</label>
+                    <textarea
+                      name="description" value={editForm.description || ""} onChange={handleEditChange}
+                      className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent h-28" placeholder="Description"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 mb-1">Status</label>
+                    <select
+                      name="status" value={editForm.status || ""} onChange={handleEditChange}
+                      className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                    >
+                      <option value="">Select Status</option>
+                      <option value="Pending">Pending</option>
+                      <option value="Disposed">Disposed</option>
+                    </select>
+                  </div>
                 </div>
               ) : (
                 // View Mode
                 <div className="space-y-6">
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Case Number</p>
+                      <p className="font-medium text-lg">{selectedCase.caseNumber || "-"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Office File No.</p>
+                      <p className="font-medium text-lg">{selectedCase.officeFileNumber || "-"}</p>
+                    </div>
+                  </div>
+
                   <div className="grid grid-cols-2 gap-6">
                     <div>
                       <p className="text-xs uppercase text-gray-500">Plaintiff</p>
@@ -302,11 +638,6 @@ export default function AllCases() {
                     </div>
                   </div>
 
-                  <div>
-                    <p className="text-xs uppercase text-gray-500">Description / Summary</p>
-                    <p className="mt-1 text-gray-700">{selectedCase.description || "No description available"}</p>
-                  </div>
-
                   <div className="grid grid-cols-2 gap-6">
                     <div>
                       <p className="text-xs uppercase text-gray-500">Filing Date</p>
@@ -314,21 +645,48 @@ export default function AllCases() {
                     </div>
                     <div>
                       <p className="text-xs uppercase text-gray-500">Next Date</p>
-                      <p className="font-bold text-lg">{selectedCase.nextDate}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs uppercase text-gray-500">Court</p>
-                      <p className="font-medium">{selectedCase.court?.name || selectedCase.courtId || selectedCase.courtName}</p>
-                    </div>
-                    <div>
-                      <p className="text-xs uppercase text-gray-500">Status</p>
-                      <p className="capitalize font-medium">{selectedCase.status}</p>
+                      <p className="font-bold text-lg">{selectedCase.nextDate || "-"}</p>
                     </div>
                   </div>
 
+                  <div className="grid grid-cols-2 gap-6">
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Court</p>
+                      <p className="font-medium">{selectedCase.court?.name || selectedCase.courtId || selectedCase.courtName || "-"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Assigned Associate / Lawyer</p>
+                      <p className="font-medium">
+                        {selectedCase.assignedUser
+                          ? `${selectedCase.assignedUser.name || ""} ${selectedCase.assignedUser.surname || ""}`.trim()
+                          : "-"}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-3 gap-6">
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Case Type</p>
+                      <p className="font-medium">{selectedCase.caseType || "-"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Matter Type</p>
+                      <p className="font-medium">{selectedCase.matterType || "-"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500">Limitation Date</p>
+                      <p className="font-medium">{selectedCase.limitationDate || "-"}</p>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="text-xs uppercase text-gray-500">Description / Summary</p>
+                    <p className="mt-1 text-gray-700">{selectedCase.description || "No description available"}</p>
+                  </div>
+
                   <div className="bg-gray-50 p-4 rounded-xl">
-                    <p className="text-xs uppercase text-gray-500 mb-2">Office File No.</p>
-                    <p className="font-medium">{selectedCase.officeFileNumber}</p>
+                    <p className="text-xs uppercase text-gray-500 mb-2">Status</p>
+                    <p className="font-medium capitalize">{selectedCase.status}</p>
                   </div>
                 </div>
               )}

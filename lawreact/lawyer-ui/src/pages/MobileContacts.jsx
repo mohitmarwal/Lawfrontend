@@ -1,7 +1,23 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { printTable } from "../utils/printTable";
+import { useAdminAccess } from "../hooks/useAdminAccess";
+
+// Large enough to pull the entire dataset in one request (backend's Pageable
+// max page size) so search and print/PDF work across every page.
+const FETCH_ALL_SIZE = 2000;
 
 export default function MobileContacts() {
+  const { checking, allowed } = useAdminAccess();
+  if (checking) {
+    return <div className="p-6 text-sm text-gray-400 animate-pulse">Checking access…</div>;
+  }
+  if (!allowed) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   const [contacts, setContacts] = useState([]);
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -9,6 +25,9 @@ export default function MobileContacts() {
   const [searchTerm, setSearchTerm] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showColVisibility, setShowColVisibility] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const [visibleColumns, setVisibleColumns] = useState({
     name: true,
@@ -33,8 +52,11 @@ export default function MobileContacts() {
   const fetchContacts = async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.get("/api/mobile-contacts");
-      setContacts(response.data || []);
+      // Fetch every contact (not just one page) so search and print/PDF
+      // operate across the full result set; pagination below is client-side.
+      const response = await axiosInstance.get("/api/mobile-contacts/paged", { params: { page: 0, size: FETCH_ALL_SIZE } });
+      setContacts(response.data?.content || []);
+      setPage(0);
     } catch (err) {
       console.error(err);
       setError("Unable to load contacts.");
@@ -57,6 +79,9 @@ export default function MobileContacts() {
     c.role?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     c.mobile?.includes(searchTerm)
   );
+  const totalElements = filteredContacts.length;
+  const totalPages = Math.max(1, Math.ceil(filteredContacts.length / pageSize));
+  const displayContacts = filteredContacts.slice(page * pageSize, page * pageSize + pageSize);
 
   const handleSaveContact = async (e) => {
     e.preventDefault();
@@ -114,7 +139,16 @@ export default function MobileContacts() {
     link.click();
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => {
+    const headers = ["Name", "Role", "Mobile", "Case"];
+    const rows = filteredContacts.map(c => [c.name, c.role, c.mobile, c.caseDetails?.caseNumber || "-"]);
+    printTable({
+      title: "Ecosystem Phonebook",
+      subtitle: `${filteredContacts.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers,
+      rows,
+    });
+  };
 
   return (
     <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
@@ -156,7 +190,7 @@ export default function MobileContacts() {
           <input
             placeholder="Search contacts..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
             className="px-4 py-2 border border-gray-300 bg-white text-gray-900 rounded-xl focus:ring-2 focus:ring-purple-500 w-72"
           />
         </div>
@@ -175,10 +209,10 @@ export default function MobileContacts() {
             <tbody className="divide-y text-gray-700">
               {loading ? (
                 <tr><td colSpan="5" className="p-12 text-center text-gray-400">Loading contacts...</td></tr>
-              ) : filteredContacts.length === 0 ? (
+              ) : displayContacts.length === 0 ? (
                 <tr><td colSpan="5" className="p-12 text-center text-gray-400">No contacts found</td></tr>
               ) : (
-                filteredContacts.map((contact) => (
+                displayContacts.map((contact) => (
                   <tr key={contact.id} className="hover:bg-gray-50">
                     {visibleColumns.name && <td className="p-4 font-medium">{contact.name}</td>}
                     {visibleColumns.role && <td className="p-4">{contact.role}</td>}
@@ -195,6 +229,15 @@ export default function MobileContacts() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
       {/* New Contact Modal */}

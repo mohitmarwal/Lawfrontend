@@ -1,13 +1,32 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { printTable, printSections } from "../utils/printTable";
+import { useAdminAccess } from "../hooks/useAdminAccess";
+
+// Large enough to pull the entire dataset in one request (backend's Pageable
+// max page size) so search and print/PDF work across every page.
+const FETCH_ALL_SIZE = 2000;
 
 export default function MasterData() {
+  const { checking, allowed } = useAdminAccess();
+  if (checking) {
+    return <div className="p-6 text-sm text-gray-400 animate-pulse">Checking access…</div>;
+  }
+  if (!allowed) {
+    return <Navigate to="/dashboard" replace />;
+  }
+
   const [litigants, setLitigants] = useState([]);
   const [selectedCase, setSelectedCase] = useState(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
   const [showColVisibility, setShowColVisibility] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
 
   const [visibleColumns, setVisibleColumns] = useState({
     caseNo: true,
@@ -27,12 +46,14 @@ export default function MasterData() {
       setLoading(true);
       setError("");
 
+      // Fetch every case (not just one page) so search and print/PDF operate
+      // across the full result set; pagination below is client-side.
       const [casesRes, contactsRes] = await Promise.all([
-        axiosInstance.get("/api/cases"),
+        axiosInstance.get("/api/cases/paged", { params: { page: 0, size: FETCH_ALL_SIZE } }),
         axiosInstance.get("/api/mobile-contacts")
       ]);
 
-      const cases = casesRes.data || [];
+      const cases = casesRes.data?.content || [];
       const contacts = contactsRes.data || [];
 
       const merged = cases.map(caseItem => {
@@ -45,6 +66,7 @@ export default function MasterData() {
       });
 
       setLitigants(merged);
+      setPage(0);
     } catch (err) {
       console.error(err);
       setError("Unable to load master data.");
@@ -59,6 +81,9 @@ export default function MasterData() {
     l.defendant?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     l.officeFileNumber?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const totalElements = filteredLitigants.length;
+  const totalPages = Math.max(1, Math.ceil(filteredLitigants.length / pageSize));
+  const displayLitigants = filteredLitigants.slice(page * pageSize, page * pageSize + pageSize);
 
   const openDetails = (caseItem) => {
     setSelectedCase(caseItem);
@@ -92,7 +117,42 @@ export default function MasterData() {
     link.click();
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => {
+    const headers = ["Reg. Case No", "File No", "Parties Name", "Mobile", "Email"];
+    const rows = filteredLitigants.map(l => [
+      l.caseNumber, l.officeFileNumber, `${l.plaintiff} vs ${l.defendant}`, l.mobile, l.email,
+    ]);
+    printTable({
+      title: "Authoritative Client / Litigant Directory",
+      subtitle: `${filteredLitigants.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers,
+      rows,
+    });
+  };
+
+  const printLitigantDetails = (l) => {
+    printSections({
+      title: `${l.caseNumber || ""}`,
+      subtitle: l.court?.name,
+      sections: [
+        { fields: [
+          { label: "Plaintiff", value: l.plaintiff },
+          { label: "Defendant", value: l.defendant },
+        ] },
+        { type: "text", label: "Description", value: l.description || "No description available" },
+        { fields: [
+          { label: "Filing Date", value: l.filingDate },
+          { label: "Next Date", value: l.nextDate },
+          { label: "Status", value: l.status },
+          { label: "Assigned To", value: l.assignedUser ? `${l.assignedUser.name || ""} ${l.assignedUser.surname || ""}`.trim() : "-" },
+        ] },
+        { fields: [
+          { label: "Mobile", value: l.mobile },
+          { label: "Email", value: l.email },
+        ] },
+      ],
+    });
+  };
 
   return (
     <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
@@ -129,7 +189,7 @@ export default function MasterData() {
           <input
             placeholder="Search litigants..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
             className="px-4 py-2 border border-gray-300 bg-white text-gray-900 rounded-xl focus:ring-2 focus:ring-purple-500 w-72"
           />
         </div>
@@ -149,10 +209,10 @@ export default function MasterData() {
             <tbody className="divide-y text-gray-700">
               {loading ? (
                 <tr><td colSpan="6" className="p-12 text-center text-gray-400">Loading master data...</td></tr>
-              ) : filteredLitigants.length === 0 ? (
+              ) : displayLitigants.length === 0 ? (
                 <tr><td colSpan="6" className="p-12 text-center text-gray-400">No records found</td></tr>
               ) : (
-                filteredLitigants.map((l) => (
+                displayLitigants.map((l) => (
                   <tr key={l.id} className="hover:bg-gray-50">
                     {visibleColumns.caseNo && <td className="p-4 font-semibold">{l.caseNumber}</td>}
                     {visibleColumns.fileNo && <td className="p-4">{l.officeFileNumber}</td>}
@@ -179,6 +239,15 @@ export default function MasterData() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
       {/* View Details Modal */}
@@ -238,7 +307,13 @@ export default function MasterData() {
               </div>
             </div>
 
-            <div className="p-6 border-t flex justify-end">
+            <div className="p-6 border-t flex justify-end gap-3">
+              <button
+                onClick={() => printLitigantDetails(selectedCase)}
+                className="px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-100"
+              >
+                Print
+              </button>
               <button
                 onClick={closeDetails}
                 className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900"

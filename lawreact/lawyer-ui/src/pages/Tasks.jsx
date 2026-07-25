@@ -1,14 +1,24 @@
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../api/axios";
 import DataTable from "../components/DataTable";
+import Pagination from "../components/Pagination";
+import { useAdminAccess } from "../hooks/useAdminAccess";
+import { useCurrentUser } from "../hooks/useCurrentUser";
 
 export default function Tasks() {
+  const { allowed: isAdminUser } = useAdminAccess();
+  const { user: currentUser } = useCurrentUser();
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
   const [formData, setFormData] = useState({
     task: "",
@@ -21,6 +31,7 @@ export default function Tasks() {
   });
 
   const columns = [
+    { header: "Case Number", accessor: "caseNumber", render: (row) => row.caseDetails?.caseNumber || "-" },
     { header: "Task Assignment", accessor: "task" },
     { header: "Type", accessor: "type" },
     {
@@ -59,14 +70,24 @@ export default function Tasks() {
     fetchTasks();
     fetchUsers();
     fetchCases();
-  }, []);
+  }, [page, pageSize]);
+
+  // Non-admins can only ever be assigned to themselves (backend enforces
+  // this too); lock the field to their own id as soon as it's known.
+  useEffect(() => {
+    if (!isAdminUser && currentUser?.id) {
+      setFormData((prev) => ({ ...prev, assignedTo: { id: currentUser.id } }));
+    }
+  }, [isAdminUser, currentUser]);
 
   const fetchTasks = async () => {
     try {
       setLoading(true);
       setError("");
-      const response = await axiosInstance.get("/api/tasks");
-      setTasks(response.data || []);
+      const response = await axiosInstance.get("/api/tasks/paged", { params: { page, size: pageSize } });
+      setTasks(response.data?.content || []);
+      setTotalPages(response.data?.totalPages || 0);
+      setTotalElements(response.data?.totalElements || 0);
     } catch (err) {
       console.error("Error loading tasks:", err);
       setError("Unable to load tasks.");
@@ -150,7 +171,17 @@ export default function Tasks() {
           Loading tasks...
         </div>
       ) : (
-        <DataTable columns={columns} data={tasks} />
+        <>
+          <DataTable columns={columns} data={tasks} />
+          <Pagination
+            page={page}
+            totalPages={totalPages}
+            totalElements={totalElements}
+            pageSize={pageSize}
+            onPageChange={setPage}
+            onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+          />
+        </>
       )}
 
       {/* Add Task Modal */}
@@ -225,24 +256,32 @@ export default function Tasks() {
             </select>
 
             {/* Assigned User Dropdown */}
-            <select
-              value={formData.assignedTo.id}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
-              onChange={(e) =>
-                setFormData({
-                  ...formData,
-                  assignedTo: { id: e.target.value }
-                })
-              }
-              required
-            >
-              <option value="">Select Assigned User</option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.name} {user.surname} ({user.email})
+            {isAdminUser ? (
+              <select
+                value={formData.assignedTo.id}
+                className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
+                onChange={(e) =>
+                  setFormData({
+                    ...formData,
+                    assignedTo: { id: e.target.value }
+                  })
+                }
+                required
+              >
+                <option value="">Select Assigned User</option>
+                {users.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.name} {user.surname} ({user.email})
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <select disabled value={formData.assignedTo.id} className="w-full border border-gray-300 bg-gray-100 text-gray-500 p-2 rounded">
+                <option value={formData.assignedTo.id}>
+                  {currentUser ? `${currentUser.name} ${currentUser.surname} (${currentUser.email})` : "Loading..."}
                 </option>
-              ))}
-            </select>
+              </select>
+            )}
 
             <div className="flex gap-2 justify-end pt-2">
               <button

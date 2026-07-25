@@ -1,7 +1,20 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import NoticeDetailModal from "../components/NoticeDetailModal";
+import { printTable } from "../utils/printTable";
+import { NEW_UI } from "../config/ui";
 
-export default function AllNotices() {
+// Large enough to pull the entire dataset in one request (backend's Pageable
+// max page size) so search and print/PDF work across every page.
+const FETCH_ALL_SIZE = 2000;
+
+export default function AllNotices({ embedded = false }) {
+  if (NEW_UI && !embedded) {
+    return <Navigate to="/notices/hub" replace />;
+  }
+
   const [notices, setNotices] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
@@ -9,7 +22,11 @@ export default function AllNotices() {
   const [showColVisibility, setShowColVisibility] = useState(false);
   const [selectedNotice, setSelectedNotice] = useState(null);
 
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+
   const [visibleColumns, setVisibleColumns] = useState({
+    caseNumber: true,
     offFileNo: true,
     referenceNo: true,
     plaintiff: true,
@@ -30,8 +47,10 @@ export default function AllNotices() {
     try {
       setLoading(true);
       setError("");
-      const response = await axiosInstance.get("/api/notices");
-      setNotices(response.data || []);
+      // Fetch every notice (not just one page) so search/print work across
+      // the full result set; pagination below is done client-side.
+      const response = await axiosInstance.get("/api/notices/paged", { params: { page: 0, size: FETCH_ALL_SIZE } });
+      setNotices(response.data?.content || []);
     } catch (err) {
       console.error("Error accessing dispatch archives:", err);
       setNotices([
@@ -72,12 +91,15 @@ export default function AllNotices() {
   const getDefendant = (n) => n.defendant || n.caseDetails?.defendant || "-";
   const getDelivery = (n) => n.deliveryStatus || n.delivery || "Pending";
 
-  const displayRows = notices.filter(n =>
+  const filteredNotices = notices.filter(n =>
     n.referenceNo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
     getPlaintiff(n).toLowerCase().includes(searchTerm.toLowerCase()) ||
     getDefendant(n).toLowerCase().includes(searchTerm.toLowerCase()) ||
     n.officeFileNo?.toLowerCase().includes(searchTerm.toLowerCase())
   );
+  const totalElements = filteredNotices.length;
+  const totalPages = Math.max(1, Math.ceil(filteredNotices.length / pageSize));
+  const displayRows = filteredNotices.slice(page * pageSize, page * pageSize + pageSize);
 
   const handleCopy = () => {
     const text = displayRows.map(n =>
@@ -104,7 +126,19 @@ export default function AllNotices() {
     link.click();
   };
 
-  const handlePrint = () => window.print();
+  const handlePrint = () => {
+    const headers = ["Office File No", "Reference No", "Plaintiff", "Defendant", "Notice Date", "Dispatch Date", "Courier", "Delivery", "Suit Status"];
+    const rows = filteredNotices.map(n => [
+      n.officeFileNo, n.referenceNo, getPlaintiff(n), getDefendant(n),
+      n.noticeDate, n.dispatchDate, n.courierName, getDelivery(n), n.suitStatus,
+    ]);
+    printTable({
+      title: "Followups Register",
+      subtitle: `${filteredNotices.length} record(s)${searchTerm ? ` matching "${searchTerm}"` : ""}`,
+      headers,
+      rows,
+    });
+  };
 
   const openDetails = (notice) => {
     setSelectedNotice(notice);
@@ -161,7 +195,7 @@ export default function AllNotices() {
             type="text"
             placeholder="Search notices register..."
             value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
+            onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
             className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
           />
         </div>
@@ -170,6 +204,7 @@ export default function AllNotices() {
           <table className="w-full text-left border-collapse text-xs">
             <thead>
               <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+                {visibleColumns.caseNumber && <th className="p-3">Case Number</th>}
                 {visibleColumns.offFileNo && <th className="p-3 w-24">Office File No.</th>}
                 {visibleColumns.referenceNo && <th className="p-3">Reference No.</th>}
                 {visibleColumns.plaintiff && <th className="p-3">Plaintiff / Appellant</th>}
@@ -184,12 +219,13 @@ export default function AllNotices() {
             </thead>
             <tbody className="divide-y divide-gray-100 text-gray-700">
               {loading ? (
-                <tr><td colSpan="10" className="p-8 text-center text-gray-400 font-medium animate-pulse">Syncing master notice listings...</td></tr>
+                <tr><td colSpan="11" className="p-8 text-center text-gray-400 font-medium animate-pulse">Syncing master notice listings...</td></tr>
               ) : displayRows.length === 0 ? (
-                <tr><td colSpan="10" className="p-8 text-center text-gray-400">No records managed inside this directory.</td></tr>
+                <tr><td colSpan="11" className="p-8 text-center text-gray-400">No records managed inside this directory.</td></tr>
               ) : (
                 displayRows.map((n) => (
-                  <tr key={n.id} className="hover:bg-gray-50/50 transition-colors">
+                  <tr key={n.id} onClick={() => openDetails(n)} className="hover:bg-gray-50/50 transition-colors cursor-pointer">
+                    {visibleColumns.caseNumber && <td className="p-3 font-bold text-purple-900">{n.caseDetails?.caseNumber || "-"}</td>}
                     {visibleColumns.offFileNo && <td className="p-3 font-semibold text-gray-500">{n.officeFileNo}</td>}
                     {visibleColumns.referenceNo && <td className="p-3 font-bold text-purple-900">{n.referenceNo}</td>}
                     {visibleColumns.plaintiff && <td className="p-3 font-medium text-gray-900">{getPlaintiff(n)}</td>}
@@ -229,77 +265,23 @@ export default function AllNotices() {
             </tbody>
           </table>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
-      {/* View Details Modal */}
       {selectedNotice && (
-        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-auto">
-            <div className="p-6 border-b flex justify-between items-center">
-              <div>
-                <h2 className="text-2xl font-bold">Notice Details</h2>
-                <p className="text-gray-500">{selectedNotice.referenceNo}</p>
-              </div>
-              <button onClick={closeDetails} className="text-2xl">✕</button>
-            </div>
-
-            <div className="p-6 space-y-6">
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Plaintiff</p>
-                  <p className="font-medium">{getPlaintiff(selectedNotice)}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Defendant</p>
-                  <p className="font-medium">{getDefendant(selectedNotice)}</p>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Notice Date</p>
-                  <p>{selectedNotice.noticeDate}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Dispatch Date</p>
-                  <p>{selectedNotice.dispatchDate}</p>
-                </div>
-              </div>
-
-              <div>
-                <p className="text-xs uppercase text-gray-500">Courier & Tracking</p>
-                <p className="font-medium">{selectedNotice.courierName} - {selectedNotice.trackingNo}</p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-6">
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Delivery Status</p>
-                  <p className="font-medium">{getDelivery(selectedNotice)}</p>
-                </div>
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Suit Status</p>
-                  <p className="font-medium">{selectedNotice.suitStatus}</p>
-                </div>
-              </div>
-
-              {selectedNotice.officeFileNo && (
-                <div>
-                  <p className="text-xs uppercase text-gray-500">Office File No.</p>
-                  <p className="font-medium">{selectedNotice.officeFileNo}</p>
-                </div>
-              )}
-            </div>
-
-            <div className="p-6 border-t flex justify-end">
-              <button
-                onClick={closeDetails}
-                className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900"
-              >
-                Close
-              </button>
-            </div>
-          </div>
-        </div>
+        <NoticeDetailModal
+          notice={selectedNotice}
+          onClose={closeDetails}
+          onUpdated={(updated) => { setSelectedNotice(updated); fetchNotices(); }}
+        />
       )}
     </div>
   );

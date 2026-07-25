@@ -1,13 +1,26 @@
 import React, { useState, useEffect } from "react";
+import { Navigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import Pagination from "../components/Pagination";
+import { NEW_UI } from "../config/ui";
 
 export default function DisposeOfCases() {
+  // New UI consolidates All/Pending/Disposed/My cases into one tabbed page.
+  if (NEW_UI) {
+    return <Navigate to="/cases/all" replace />;
+  }
+
   const [cases, setCases] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [showColVisibility, setShowColVisibility] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
+
+  const [page, setPage] = useState(0);
+  const [pageSize, setPageSize] = useState(20);
+  const [totalPages, setTotalPages] = useState(0);
+  const [totalElements, setTotalElements] = useState(0);
 
   const [visibleColumns, setVisibleColumns] = useState({
     offFileNo: true,
@@ -20,14 +33,16 @@ export default function DisposeOfCases() {
 
   useEffect(() => {
     fetchDisposedCases();
-  }, []);
+  }, [page, pageSize]);
 
   const fetchDisposedCases = async () => {
     try {
       setLoading(true);
       setError("");
-      const response = await axiosInstance.get("/api/cases/status/Disposed");
-      setCases(response.data || []);
+      const response = await axiosInstance.get("/api/cases/status/Disposed/paged", { params: { page, size: pageSize } });
+      setCases(response.data?.content || []);
+      setTotalPages(response.data?.totalPages || 0);
+      setTotalElements(response.data?.totalElements || 0);
     } catch (err) {
       console.error("Error loading archived matter indexes:", err);
       setError("Failed to fetch disposed directory items from the API server.");
@@ -212,8 +227,17 @@ export default function DisposeOfCases() {
 
         {/* Dynamic Items Stats Counter Line */}
         <div className="p-3 bg-gray-50 border-t border-gray-100 text-[11px] text-gray-400 font-medium flex justify-between items-center">
-          <span>Displaying {displayRows.length} total closed registry listings</span>
+          <span>Displaying {displayRows.length} of {cases.length} on this page ({totalElements} disposed total)</span>
         </div>
+
+        <Pagination
+          page={page}
+          totalPages={totalPages}
+          totalElements={totalElements}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(size) => { setPageSize(size); setPage(0); }}
+        />
       </div>
 
       {/* View Details Modal */}
