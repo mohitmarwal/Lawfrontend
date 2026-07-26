@@ -5,6 +5,7 @@ import Pagination from "../components/Pagination";
 import { printTable } from "../utils/printTable";
 import { NEW_UI } from "../config/ui";
 import { useAdminAccess } from "../hooks/useAdminAccess";
+import { useCurrentUser } from "../hooks/useCurrentUser";
 
 // Large enough to pull the entire dataset in one request (backend's Pageable
 // max page size) so search and print/PDF work across every page.
@@ -12,9 +13,11 @@ const FETCH_ALL_SIZE = 2000;
 
 export default function Associates() {
   const { allowed: isAdminUser } = useAdminAccess();
+  const { user: currentUser } = useCurrentUser();
+  const isSeniorAssociate = currentUser?.role?.toLowerCase() === "senior_associate";
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
-    name: "", surname: "", email: "", password: "default_password", phone: "", role: "associate"
+    name: "", surname: "", email: "", password: "", phone: "", role: "associate"
   });
   const [associates, setAssociates] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -108,7 +111,7 @@ export default function Associates() {
     try {
       await axiosInstance.post("/api/users", formData);
       setIsModalOpen(false);
-      setFormData({ name: "", surname: "", email: "", password: "default_password", phone: "", role: "associate" });
+      setFormData({ name: "", surname: "", email: "", password: "", phone: "", role: "associate" });
       fetchAssociates();
     } catch (err) {
       console.error(err);
@@ -161,7 +164,7 @@ export default function Associates() {
             Manage case ownership and active internal tasks allocation balances.
           </p>
         </div>
-        {NEW_UI && isAdminUser && (
+        {NEW_UI && (isAdminUser || isSeniorAssociate) && (
           <button onClick={() => setIsModalOpen(true)} className="px-4 py-2 text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 rounded-lg print:hidden">➕ New associate</button>
         )}
       </div>
@@ -270,11 +273,12 @@ export default function Associates() {
             <input placeholder="Name" value={formData.name} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, name: e.target.value })} required />
             <input placeholder="Surname" value={formData.surname} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, surname: e.target.value })} />
             <input type="email" placeholder="Email" value={formData.email} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, email: e.target.value })} required />
+            <input type="password" placeholder="Password" value={formData.password} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, password: e.target.value })} required minLength={4} autoComplete="new-password" />
             <input placeholder="Phone" value={formData.phone} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, phone: e.target.value })} />
-            <select value={formData.role} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, role: e.target.value })}>
+            <select value={formData.role} disabled={!isAdminUser} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500" onChange={e => setFormData({ ...formData, role: e.target.value })}>
               <option value="associate">Associate</option>
-              <option value="senior_associate">Senior Associate</option>
-              <option value="admin">Admin</option>
+              {isAdminUser && <option value="senior_associate">Senior Associate</option>}
+              {isAdminUser && <option value="admin">Admin</option>}
             </select>
             <div className="flex gap-2 justify-end pt-2">
               <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100">Cancel</button>

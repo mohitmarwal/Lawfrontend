@@ -28,6 +28,8 @@ export default function AllCases() {
   const [showColVisibility, setShowColVisibility] = useState(false);
   const [selectedCase, setSelectedCase] = useState(null);
   const [isEditMode, setIsEditMode] = useState(false);
+  const [tasks, setTasks] = useState([]);
+  const [taskModalCase, setTaskModalCase] = useState(null);
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
@@ -40,6 +42,7 @@ export default function AllCases() {
     prevDate: true,
     nextDate: true,
     status: true,
+    openTasks: true,
     action: true,
   });
 
@@ -50,7 +53,11 @@ export default function AllCases() {
   useEffect(() => {
     axiosInstance.get("/api/courts").then((res) => setCourtsList(res.data || [])).catch((err) => console.error("Error loading courts:", err));
     axiosInstance.get("/api/users").then((res) => setAssociatesList(res.data || [])).catch((err) => console.error("Error loading associates:", err));
+    axiosInstance.get("/api/tasks").then((res) => setTasks(res.data || [])).catch((err) => console.error("Error loading tasks:", err));
   }, []);
+
+  const getOpenTasksForCase = (caseId) =>
+    tasks.filter((t) => t.caseDetails?.id === caseId && t.status?.toUpperCase() !== "COMPLETED");
 
   // New-UI only: consolidates AllCases/PendingCases/DisposeOfCase, plus the
   // New Case / date-filter / daily-board tools, into buttons on this one
@@ -384,19 +391,20 @@ export default function AllCases() {
                 {visibleColumns.prevDate && <th className="p-3">Previous Date</th>}
                 {visibleColumns.nextDate && <th className="p-3">Next Date</th>}
                 {visibleColumns.status && <th className="p-3 w-24">Status</th>}
+                {visibleColumns.openTasks && <th className="p-3 w-24">Open Tasks</th>}
                 {visibleColumns.action && <th className="p-3 w-20 print:hidden">Action</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-gray-100 text-gray-700">
               {loading ? (
                 <tr>
-                  <td colSpan="8" className="p-8 text-center text-gray-400 font-medium bg-gray-50/10 animate-pulse">
+                  <td colSpan="9" className="p-8 text-center text-gray-400 font-medium bg-gray-50/10 animate-pulse">
                     Parsing master legal matter archives...
                   </td>
                 </tr>
               ) : displayRows.length === 0 ? (
                 <tr>
-                  <td colSpan="8" className="p-8 text-center text-gray-400 font-medium bg-gray-50/20">
+                  <td colSpan="9" className="p-8 text-center text-gray-400 font-medium bg-gray-50/20">
                     No records found inside the directory index.
                   </td>
                 </tr>
@@ -422,6 +430,17 @@ export default function AllCases() {
                           }`}>
                             {isDisposed ? "Disposed of" : "Pending"}
                           </span>
+                        </td>
+                      )}
+                      {visibleColumns.openTasks && (
+                        <td className="p-3">
+                          <button
+                            onClick={() => setTaskModalCase(row)}
+                            className="text-purple-700 font-bold hover:underline"
+                            title="View open tasks"
+                          >
+                            {getOpenTasksForCase(row.id).length}
+                          </button>
                         </td>
                       )}
                       {visibleColumns.action && (
@@ -701,6 +720,63 @@ export default function AllCases() {
               ) : (
                 <button onClick={closeModal} className="px-8 py-3 bg-gray-800 text-white rounded-xl hover:bg-gray-900">Close</button>
               )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Open Tasks Modal */}
+      {taskModalCase && (
+        <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-auto">
+            <div className="p-6 border-b flex items-center justify-between">
+              <div>
+                <h2 className="text-xl font-bold text-gray-900">Open Tasks</h2>
+                <p className="text-gray-500 text-sm">{taskModalCase.caseNumber}</p>
+              </div>
+              <button onClick={() => setTaskModalCase(null)} className="text-2xl text-gray-400 hover:text-gray-600">✕</button>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+                    <th className="p-3">Task</th>
+                    <th className="p-3">Type</th>
+                    <th className="p-3">Priority</th>
+                    <th className="p-3">Status</th>
+                    <th className="p-3">Due Date</th>
+                    <th className="p-3">Assigned To</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-gray-100 text-gray-700">
+                  {getOpenTasksForCase(taskModalCase.id).length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="p-8 text-center text-gray-400">No open tasks for this case.</td>
+                    </tr>
+                  ) : (
+                    getOpenTasksForCase(taskModalCase.id).map((t) => (
+                      <tr key={t.id} className="hover:bg-gray-50/50">
+                        <td className="p-3 font-medium text-gray-900">{t.task}</td>
+                        <td className="p-3">{t.type || "-"}</td>
+                        <td className="p-3">{t.priority || "-"}</td>
+                        <td className="p-3">{t.status || "-"}</td>
+                        <td className="p-3">{t.dueDate || "-"}</td>
+                        <td className="p-3">{t.assignedTo ? `${t.assignedTo.name} ${t.assignedTo.surname}` : "-"}</td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="p-6 border-t flex justify-end">
+              <button
+                onClick={() => setTaskModalCase(null)}
+                className="px-6 py-2 bg-gray-800 text-white rounded-xl hover:bg-gray-900"
+              >
+                ← Back
+              </button>
             </div>
           </div>
         </div>

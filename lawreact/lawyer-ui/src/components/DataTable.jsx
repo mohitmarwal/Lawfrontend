@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function DataTable({ columns, data, onAction }) {
+export default function DataTable({ columns, data, onAction, onRowClick }) {
   return (
     <div className="overflow-x-auto bg-white border border-gray-200 rounded-xl shadow-sm">
       <table className="w-full text-left border-collapse">
@@ -21,7 +21,11 @@ export default function DataTable({ columns, data, onAction }) {
             </tr>
           ) : (
             data.map((row, rowIdx) => (
-              <tr key={rowIdx} className="hover:bg-gray-50/70 transition-colors">
+              <tr
+                key={rowIdx}
+                onClick={onRowClick ? () => onRowClick(row) : undefined}
+                className={`hover:bg-gray-50/70 transition-colors${onRowClick ? " cursor-pointer" : ""}`}
+              >
                 {columns.map((col, colIdx) => (
                   <td key={colIdx} className="px-6 py-3.5">
                     {col.render ? col.render(row) : row[col.accessor]}

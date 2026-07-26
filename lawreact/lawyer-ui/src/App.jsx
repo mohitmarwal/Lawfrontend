@@ -10,6 +10,7 @@ import MobileContacts from "./pages/MobileContacts";
 import MasterData from "./pages/MasterData";
 import ChangePassword from "./pages/ChangePassword";
 import Checker from "./pages/Checker";
+import AuditLog from "./pages/AuditLog";
 
 // --- CASES SUB-PAGES DIRECTORY ---
 import AddNewCase from "./pages/AddNewCase";
@@ -98,6 +99,7 @@ export default function App() {
 
           {/* Root Level Operations Links */}
           <Route path="/checker" element={<Checker />} />
+          <Route path="/audit" element={<AuditLog />} />
           <Route path="/mobile-contacts" element={<MobileContacts />} />
           <Route path="/master-data" element={<MasterData />} />
           <Route path="/change-password" element={<ChangePassword />} />

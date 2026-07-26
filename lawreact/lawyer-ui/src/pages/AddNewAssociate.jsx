@@ -36,7 +36,7 @@ export default function Associates() {
     name: "",
     surname: "",
     email: "",
-    password: "default_password",
+    password: "",
     phone: "",
     role: "associate"
   });
@@ -136,7 +136,7 @@ export default function Associates() {
         name: "",
         surname: "",
         email: "",
-        password: "default_password",
+        password: "",
         phone: "",
         role: "associate"
       });
@@ -316,6 +316,7 @@ export default function Associates() {
             <input placeholder="Name" value={formData.name} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, name: e.target.value })} />
             <input placeholder="Surname" value={formData.surname} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, surname: e.target.value })} />
             <input type="email" placeholder="Email" value={formData.email} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, email: e.target.value })} />
+            <input type="password" placeholder="Password" value={formData.password} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, password: e.target.value })} required minLength={4} autoComplete="new-password" />
             <input placeholder="Phone" value={formData.phone} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, phone: e.target.value })} />
             <select value={formData.role} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, role: e.target.value })} >
               <option value="associate">Associate</option>

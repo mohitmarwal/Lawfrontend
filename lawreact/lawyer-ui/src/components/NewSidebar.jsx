@@ -79,6 +79,7 @@ export default function NewSidebar() {
           <NavLink to="/checker" className={linkClass}><i className="ti ti-shield-check" aria-hidden="true"></i>Checker</NavLink>
           <NavLink to="/mobile-contacts" className={linkClass}><i className="ti ti-phone" aria-hidden="true"></i>Mobile contacts</NavLink>
           <NavLink to="/master-data" className={linkClass}><i className="ti ti-folder" aria-hidden="true"></i>Master data</NavLink>
+          <NavLink to="/audit" className={linkClass}><i className="ti ti-history" aria-hidden="true"></i>Audit log</NavLink>
         </>
       )}
       <NavLink to="/change-password" className={linkClass}><i className="ti ti-key" aria-hidden="true"></i>Change password</NavLink>

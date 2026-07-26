@@ -8,27 +8,33 @@ import { useCurrentUser } from "../hooks/useCurrentUser";
 export default function Tasks() {
   const { allowed: isAdminUser } = useAdminAccess();
   const { user: currentUser } = useCurrentUser();
+  const isSeniorAssociate = currentUser?.role?.toLowerCase() === "senior_associate";
   const [tasks, setTasks] = useState([]);
   const [users, setUsers] = useState([]);
   const [cases, setCases] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [editingTaskId, setEditingTaskId] = useState(null);
+  const [viewMode, setViewMode] = useState(false);
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
   const [totalPages, setTotalPages] = useState(0);
   const [totalElements, setTotalElements] = useState(0);
 
-  const [formData, setFormData] = useState({
+  const emptyFormData = {
     task: "",
     type: "",
     priority: "MEDIUM",
     status: "PENDING",
     dueDate: "",
+    comments: "",
     caseDetails: { id: "" },
     assignedTo: { id: "" }
-  });
+  };
+
+  const [formData, setFormData] = useState(emptyFormData);
 
   const columns = [
     { header: "Case Number", accessor: "caseNumber", render: (row) => row.caseDetails?.caseNumber || "-" },
@@ -55,13 +61,17 @@ export default function Tasks() {
       header: "Actions",
       accessor: "actions",
       render: (row) => (
-        <button
-          onClick={() => handleDelete(row.id)}
-          className="hover:bg-red-100 rounded px-1"
-          title="Delete"
-        >
-          🗑️
-        </button>
+        <div className="flex items-center justify-end gap-2">
+          <button onClick={() => openViewModal(row)} className="hover:bg-gray-100 rounded px-1" title="View">
+            👁️
+          </button>
+          <button onClick={() => openEditModal(row)} className="hover:bg-gray-100 rounded px-1" title="Edit">
+            ✏️
+          </button>
+          <button onClick={() => handleDelete(row.id)} className="hover:bg-red-100 rounded px-1" title="Delete">
+            🗑️
+          </button>
+        </div>
       ),
     },
   ];
@@ -72,13 +82,14 @@ export default function Tasks() {
     fetchCases();
   }, [page, pageSize]);
 
-  // Non-admins can only ever be assigned to themselves (backend enforces
-  // this too); lock the field to their own id as soon as it's known.
+  // Plain associates can only ever be assigned to themselves (backend
+  // enforces this too); lock the field to their own id as soon as it's
+  // known. Admins and senior associates get an editable dropdown instead.
   useEffect(() => {
-    if (!isAdminUser && currentUser?.id) {
+    if (!isAdminUser && !isSeniorAssociate && currentUser?.id) {
       setFormData((prev) => ({ ...prev, assignedTo: { id: currentUser.id } }));
     }
-  }, [isAdminUser, currentUser]);
+  }, [isAdminUser, isSeniorAssociate, currentUser]);
 
   const fetchTasks = async () => {
     try {
@@ -116,18 +127,14 @@ export default function Tasks() {
 
   const handleSaveTask = async (e) => {
     e.preventDefault();
+    if (viewMode) return;
     try {
-      await axiosInstance.post("/api/tasks", formData);
-      setIsModalOpen(false);
-      setFormData({
-        task: "",
-        type: "",
-        priority: "MEDIUM",
-        status: "PENDING",
-        dueDate: "",
-        caseDetails: { id: "" },
-        assignedTo: { id: "" }
-      });
+      if (editingTaskId) {
+        await axiosInstance.put(`/api/tasks/${editingTaskId}`, formData);
+      } else {
+        await axiosInstance.post("/api/tasks", formData);
+      }
+      closeModal();
       fetchTasks();
     } catch (err) {
       console.error(err);
@@ -147,6 +154,61 @@ export default function Tasks() {
     }
   };
 
+  const openAddModal = () => {
+    setEditingTaskId(null);
+    setViewMode(false);
+    setFormData(emptyFormData);
+    setIsModalOpen(true);
+  };
+
+  const populateFormFromRow = (row) => ({
+    task: row.task || "",
+    type: row.type || "",
+    priority: row.priority || "MEDIUM",
+    status: row.status || "PENDING",
+    dueDate: row.dueDate || "",
+    comments: row.comments || "",
+    caseDetails: { id: row.caseDetails?.id || "" },
+    assignedTo: { id: row.assignedTo?.id || "" },
+    // Not shown in the form, but must round-trip unchanged: update() copies
+    // whatever assignedBy is submitted, so omitting it would silently wipe
+    // the task's original assignedBy.
+    assignedBy: row.assignedBy ? { id: row.assignedBy.id } : null
+  });
+
+  // GET /api/cases is scoped to "my own cases" for non-admins, so a task's
+  // linked case can easily be missing from that list (it belongs to whoever
+  // the case itself is assigned to, unrelated to who the task is assigned
+  // to). The task row already carries the full case object, so make sure
+  // it's in the dropdown's options regardless of that scoping.
+  const ensureCaseInList = (caseDetails) => {
+    if (!caseDetails?.id) return;
+    setCases((prev) => (prev.some((c) => c.id === caseDetails.id) ? prev : [...prev, caseDetails]));
+  };
+
+  const openEditModal = (row) => {
+    setEditingTaskId(row.id);
+    setViewMode(false);
+    setFormData(populateFormFromRow(row));
+    ensureCaseInList(row.caseDetails);
+    setIsModalOpen(true);
+  };
+
+  const openViewModal = (row) => {
+    setEditingTaskId(row.id);
+    setViewMode(true);
+    setFormData(populateFormFromRow(row));
+    ensureCaseInList(row.caseDetails);
+    setIsModalOpen(true);
+  };
+
+  const closeModal = () => {
+    setIsModalOpen(false);
+    setEditingTaskId(null);
+    setViewMode(false);
+    setFormData(emptyFormData);
+  };
+
   return (
     <div className="p-6 max-w-7xl mx-auto space-y-6">
       <div className="flex justify-between items-center">
@@ -157,7 +219,7 @@ export default function Tasks() {
           </p>
         </div>
         <button
-          onClick={() => setIsModalOpen(true)}
+          onClick={openAddModal}
           className="px-4 py-2 text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 rounded-lg"
         >
           ➕ Add Task
@@ -184,19 +246,22 @@ export default function Tasks() {
         </>
       )}
 
-      {/* Add Task Modal */}
+      {/* Add/Edit Task Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <form
             onSubmit={handleSaveTask}
             className="bg-white p-6 rounded-xl w-96 space-y-4 shadow-2xl"
           >
-            <h2 className="font-bold text-lg text-gray-900">Add New Task</h2>
+            <h2 className="font-bold text-lg text-gray-900">
+              {viewMode ? "View Task" : editingTaskId ? "Edit Task" : "Add New Task"}
+            </h2>
 
             <input
               placeholder="Task Assignment"
               value={formData.task}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
+              disabled={viewMode}
+              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
               onChange={(e) => setFormData({ ...formData, task: e.target.value })}
               required
             />
@@ -204,13 +269,15 @@ export default function Tasks() {
             <input
               placeholder="Type (e.g. Legal Drafting)"
               value={formData.type}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
+              disabled={viewMode}
+              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
               onChange={(e) => setFormData({ ...formData, type: e.target.value })}
             />
 
             <select
               value={formData.priority}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
+              disabled={viewMode}
+              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
               onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
             >
               <option value="HIGH">High</option>
@@ -220,7 +287,8 @@ export default function Tasks() {
 
             <select
               value={formData.status}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
+              disabled={viewMode}
+              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
               onChange={(e) => setFormData({ ...formData, status: e.target.value })}
             >
               <option value="PENDING">Pending</option>
@@ -231,14 +299,25 @@ export default function Tasks() {
             <input
               type="date"
               value={formData.dueDate}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
+              disabled={viewMode}
+              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
               onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
             />
 
-            {/* Case Dropdown */}
+            <textarea
+              placeholder="Comments"
+              value={formData.comments}
+              rows={3}
+              disabled={viewMode}
+              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+              onChange={(e) => setFormData({ ...formData, comments: e.target.value })}
+            />
+
+            {/* Case Dropdown - only admin/senior associate may move a task to a different case */}
             <select
               value={formData.caseDetails.id}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
+              disabled={viewMode || !(isAdminUser || isSeniorAssociate)}
+              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
               onChange={(e) =>
                 setFormData({
                   ...formData,
@@ -256,10 +335,11 @@ export default function Tasks() {
             </select>
 
             {/* Assigned User Dropdown */}
-            {isAdminUser ? (
+            {(isAdminUser || isSeniorAssociate) ? (
               <select
                 value={formData.assignedTo.id}
-                className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none"
+                disabled={viewMode}
+                className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
                 onChange={(e) =>
                   setFormData({
                     ...formData,
@@ -284,19 +364,31 @@ export default function Tasks() {
             )}
 
             <div className="flex gap-2 justify-end pt-2">
-              <button
-                type="button"
-                onClick={() => setIsModalOpen(false)}
-                className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                className="px-4 py-2 bg-purple-700 text-white rounded hover:bg-purple-800"
-              >
-                Save Task
-              </button>
+              {viewMode ? (
+                <button
+                  type="button"
+                  onClick={closeModal}
+                  className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100"
+                >
+                  Close
+                </button>
+              ) : (
+                <>
+                  <button
+                    type="button"
+                    onClick={closeModal}
+                    className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-purple-700 text-white rounded hover:bg-purple-800"
+                  >
+                    {editingTaskId ? "Update Task" : "Save Task"}
+                  </button>
+                </>
+              )}
             </div>
           </form>
         </div>

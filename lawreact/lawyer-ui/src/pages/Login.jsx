@@ -34,6 +34,7 @@ export default function Login() {
     } catch (err) {
       console.error("Authentication Error:", err);
       setError(
+        err.response?.data?.error ||
         err.response?.data?.message ||
         "Authentication failed. Please verify credentials or connection state."
       );
