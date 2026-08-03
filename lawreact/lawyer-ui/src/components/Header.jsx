@@ -55,23 +55,23 @@ export default function Header() {
   };
 
   return (
-    <header className="bg-white border-b border-gray-200 h-16 flex items-center justify-between px-6 z-10 shadow-xs">
+    <header className="bg-white dark:bg-gray-800 border-b border-gray-200 dark:border-gray-700 h-16 flex items-center justify-between px-6 z-10 shadow-xs">
       {/* Global Filter Query Search Input Area */}
       <div className="w-96 relative">
-        <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400 text-sm">🔍</span>
+        <span className="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400 dark:text-gray-400 text-sm">🔍</span>
         <input
           type="text"
           placeholder="Search cases, clients, notices..."
-          className="w-full pl-9 pr-4 py-1.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 focus:bg-white"
+          className="w-full pl-9 pr-4 py-1.5 text-sm bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 focus:bg-white dark:focus:bg-gray-800"
         />
       </div>
 
       {/* Identity Profile Information Actions Panel */}
       <div className="flex items-center space-x-4">
-        <div className="flex items-center space-x-2 border border-gray-200 rounded-full px-3 py-1 bg-gray-50 text-xs">
-          <span className="text-gray-500">Signed in as</span>
-          <span className="font-semibold text-gray-800">{profile.name}</span>
-          <span className="bg-purple-100 text-purple-700 font-bold px-1.5 py-0.5 rounded text-[10px] uppercase ml-1">
+        <div className="flex items-center space-x-2 border border-gray-200 dark:border-gray-700 rounded-full px-3 py-1 bg-gray-50 dark:bg-gray-700/50 text-xs">
+          <span className="text-gray-500 dark:text-gray-400">Signed in as</span>
+          <span className="font-semibold text-gray-800 dark:text-gray-100">{profile.name}</span>
+          <span className="bg-purple-100 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300 font-bold px-1.5 py-0.5 rounded text-[10px] uppercase ml-1">
             {profile.role}
           </span>
         </div>
@@ -79,7 +79,7 @@ export default function Header() {
         {/* Global Exit Operations Action Command */}
         <button
           onClick={handleLogout}
-          className="p-1.5 text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
+          className="p-1.5 text-gray-400 dark:text-gray-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition-colors"
           title="Sign Out"
         >
           🛑

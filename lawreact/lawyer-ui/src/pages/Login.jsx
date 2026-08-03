@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import { getTokenPayload } from "../utils/auth";
 
 export default function Login() {
   // 1. Aligned state keys exactly to match your backend body json payload
@@ -27,7 +28,8 @@ export default function Login() {
 
       if (token) {
         localStorage.setItem("token", token);
-        navigate("/dashboard", { replace: true });
+        const role = getTokenPayload()?.role?.toLowerCase();
+        navigate(role === "client" ? "/my-case" : "/dashboard", { replace: true });
       } else {
         setError("Invalid security response token layout parameters.");
       }
@@ -44,28 +46,28 @@ export default function Login() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 font-sans px-4">
-      <div className="max-w-md w-full space-y-8 p-8 bg-white border border-gray-200 rounded-xl shadow-sm">
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 dark:bg-gray-900 font-sans px-4">
+      <div className="max-w-md w-full space-y-8 p-8 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm">
 
         <div className="text-center">
           <div className="mx-auto h-12 w-12 bg-purple-950 rounded-xl flex items-center justify-center text-2xl shadow-sm">
             ⚖️
           </div>
-          <h2 className="mt-4 text-2xl font-bold text-gray-900 tracking-tight">
+          <h2 className="mt-4 text-2xl font-bold text-gray-900 dark:text-gray-100 tracking-tight">
             Law Practice Management
           </h2>
-          <p className="mt-1 text-sm text-gray-500">Sign in to access your dashboard registry</p>
+          <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">Sign in to access your dashboard registry</p>
         </div>
 
         {error && (
-          <div className="p-3 bg-red-50 border border-red-200 rounded-lg text-xs font-medium text-red-700">
+          <div className="p-3 bg-red-50 border border-red-200 dark:bg-red-900/40 dark:border-red-800 rounded-lg text-xs font-medium text-red-700 dark:text-red-300">
             ⚠️ {error}
           </div>
         )}
 
         <form className="mt-6 space-y-4" onSubmit={handleSubmit}>
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
               Registered Email Address
             </label>
             <input
@@ -75,12 +77,12 @@ export default function Login() {
               value={credentials.email}
               onChange={handleChange}
               placeholder="e.g. rajesh@abhipsa.law"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-purple-500 focus:border-purple-500"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg text-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-purple-500 focus:border-purple-500"
             />
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-gray-700 mb-1.5">
+            <label className="block text-xs font-semibold text-gray-700 dark:text-gray-300 mb-1.5">
               Secure Password
             </label>
             <input
@@ -90,7 +92,7 @@ export default function Login() {
               value={credentials.password}
               onChange={handleChange}
               placeholder="••••••••"
-              className="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm placeholder-gray-400 focus:outline-none focus:ring-1 focus:ring-purple-500 focus:border-purple-500"
+              className="w-full px-3 py-2 border border-gray-300 dark:border-gray-600 dark:bg-gray-800 dark:text-gray-100 rounded-lg text-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-1 focus:ring-purple-500 focus:border-purple-500"
             />
           </div>
 

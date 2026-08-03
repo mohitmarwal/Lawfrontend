@@ -58,7 +58,7 @@ export default function Associates() {
       const allTasks = tasksRes.data || [];
 
       const filtered = (usersRes.data?.content || [])
-        .filter(u => u.role !== "ROLE_CLIENT")
+        .filter(u => u.role?.toLowerCase() !== "client")
         .map(u => ({
           ...u,
           pendingCases: allCases.filter(
@@ -155,13 +155,13 @@ export default function Associates() {
   };
 
   return (
-    <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6">
+    <div className="p-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen space-y-6">
       {/* Header */}
-      <div className="flex justify-between items-center border-b pb-4">
+      <div className="flex justify-between items-center border-b dark:border-gray-700 pb-4">
         <div>
-          <span className="text-xs font-semibold text-gray-400">Dashboard / Associates</span>
-          <h1 className="text-2xl font-black text-gray-900 mt-1">Associates List</h1>
-          <p className="text-xs text-gray-400 mt-0.5">Junior advocates and clerks working under the firm.</p>
+          <span className="text-xs font-semibold text-gray-400 dark:text-gray-400">Dashboard / Associates</span>
+          <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">Associates List</h1>
+          <p className="text-xs text-gray-400 dark:text-gray-400 mt-0.5">Junior advocates and clerks working under the firm.</p>
         </div>
         <button
           onClick={() => setIsModalOpen(true)}
@@ -173,28 +173,28 @@ export default function Associates() {
 
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-1.5">
-        <button onClick={handleCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50">Copy</button>
-        <button onClick={() => handleExportFile("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50">Excel</button>
-        <button onClick={handlePrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50">PDF</button>
-        <button onClick={() => handleExportFile("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50">CSV</button>
-        <button onClick={handlePrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50">Print</button>
+        <button onClick={handleCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">Copy</button>
+        <button onClick={() => handleExportFile("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">Excel</button>
+        <button onClick={handlePrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">PDF</button>
+        <button onClick={() => handleExportFile("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">CSV</button>
+        <button onClick={handlePrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">Print</button>
 
         <div className="relative">
           <button
             onClick={() => setShowColVisibility(!showColVisibility)}
-            className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 flex items-center gap-1"
+            className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-1"
           >
             Column visibility ▾
           </button>
           {showColVisibility && (
-            <div className="absolute left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50 w-48 space-y-1 text-xs">
+            <div className="absolute left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-2 z-50 w-48 space-y-1 text-xs">
               {Object.keys(visibleColumns).map((colKey) => (
-                <label key={colKey} className="flex items-center space-x-2 p-1 hover:bg-gray-50 rounded cursor-pointer capitalize">
+                <label key={colKey} className="flex items-center space-x-2 p-1 hover:bg-gray-50 dark:hover:bg-gray-700 rounded cursor-pointer capitalize">
                   <input
                     type="checkbox"
                     checked={visibleColumns[colKey]}
                     onChange={() => setVisibleColumns(prev => ({ ...prev, [colKey]: !prev[colKey] }))}
-                    className="rounded text-purple-600 focus:ring-purple-500 h-3.5 w-3.5"
+                    className="rounded text-purple-600 dark:text-purple-400 focus:ring-purple-500 h-3.5 w-3.5"
                   />
                   <span>{colKey.replace(/([A-Z])/g, ' $1')}</span>
                 </label>
@@ -205,9 +205,9 @@ export default function Associates() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
         <table className="w-full text-left text-xs">
-          <thead className="bg-gray-50 uppercase font-bold text-gray-500 border-b">
+          <thead className="bg-gray-50 dark:bg-gray-700/50 uppercase font-bold text-gray-500 dark:text-gray-400 border-b dark:border-gray-700">
             <tr>
               {visibleColumns.name && <th className="p-3">Name</th>}
               {visibleColumns.designation && <th className="p-3">Designation</th>}
@@ -218,11 +218,11 @@ export default function Associates() {
               {visibleColumns.actions && <th className="p-3 text-center">Actions</th>}
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y dark:divide-gray-700">
             {filteredData.map((u) => (
-              <tr key={u.id} className="hover:bg-gray-50">
+              <tr key={u.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                 {visibleColumns.name && (
-                  <td className="p-3 font-bold text-gray-900">{u.name} {u.surname}</td>
+                  <td className="p-3 font-bold text-gray-900 dark:text-gray-100">{u.name} {u.surname}</td>
                 )}
                 {visibleColumns.designation && (
                   <td className="p-3 text-purple-700 font-semibold">{u.role}</td>
@@ -267,31 +267,31 @@ export default function Associates() {
       {/* View Details Modal */}
       {selectedAssociate && (
         <div className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-md p-6 shadow-2xl">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-md p-6 shadow-2xl">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-2xl font-bold text-gray-900">Associate Details</h2>
+              <h2 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Associate Details</h2>
               <button onClick={closeDetails} className="text-2xl">✕</button>
             </div>
 
             <div className="space-y-5">
               <div>
-                <p className="text-xs uppercase text-gray-500">Name</p>
-                <p className="text-xl font-semibold">{selectedAssociate.name} {selectedAssociate.surname}</p>
+                <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Name</p>
+                <p className="text-xl font-semibold dark:text-gray-100">{selectedAssociate.name} {selectedAssociate.surname}</p>
               </div>
 
               <div>
-                <p className="text-xs uppercase text-gray-500">Designation</p>
-                <p className="font-medium text-purple-700">{selectedAssociate.role}</p>
+                <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Designation</p>
+                <p className="font-medium text-purple-700 dark:text-purple-400">{selectedAssociate.role}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Email</p>
-                  <p className="font-mono">{selectedAssociate.email}</p>
+                  <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Email</p>
+                  <p className="font-mono dark:text-gray-100">{selectedAssociate.email}</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Phone</p>
-                  <p>{selectedAssociate.phone}</p>
+                  <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Phone</p>
+                  <p className="dark:text-gray-100">{selectedAssociate.phone}</p>
                 </div>
               </div>
             </div>
@@ -311,20 +311,20 @@ export default function Associates() {
       {/* Add New Associate Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
-          <form onSubmit={handleSaveAssociate} className="bg-white p-6 rounded-xl w-96 space-y-4 shadow-2xl">
-            <h2 className="font-bold text-lg text-gray-900">Add New Personnel</h2>
-            <input placeholder="Name" value={formData.name} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, name: e.target.value })} />
-            <input placeholder="Surname" value={formData.surname} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, surname: e.target.value })} />
-            <input type="email" placeholder="Email" value={formData.email} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, email: e.target.value })} />
-            <input type="password" placeholder="Password" value={formData.password} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, password: e.target.value })} required minLength={4} autoComplete="new-password" />
-            <input placeholder="Phone" value={formData.phone} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, phone: e.target.value })} />
-            <select value={formData.role} className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, role: e.target.value })} >
+          <form onSubmit={handleSaveAssociate} className="bg-white dark:bg-gray-800 p-6 rounded-xl w-96 space-y-4 shadow-2xl">
+            <h2 className="font-bold text-lg text-gray-900 dark:text-gray-100">Add New Personnel</h2>
+            <input placeholder="Name" value={formData.name} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, name: e.target.value })} />
+            <input placeholder="Surname" value={formData.surname} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, surname: e.target.value })} />
+            <input type="email" placeholder="Email" value={formData.email} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, email: e.target.value })} />
+            <input type="password" placeholder="Password" value={formData.password} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, password: e.target.value })} required minLength={4} autoComplete="new-password" />
+            <input placeholder="Phone" value={formData.phone} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, phone: e.target.value })} />
+            <select value={formData.role} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, role: e.target.value })} >
               <option value="associate">Associate</option>
               <option value="senior_associate">Senior Associate</option>
               <option value="admin">Admin</option>
             </select>
             <div className="flex gap-2 justify-end pt-2">
-              <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100">Cancel</button>
+              <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 border rounded text-gray-700 dark:text-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700">Cancel</button>
               <button type="submit" className="px-4 py-2 bg-purple-700 text-white rounded hover:bg-purple-800">Save</button>
             </div>
           </form>

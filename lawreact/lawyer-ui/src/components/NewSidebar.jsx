@@ -2,6 +2,8 @@ import React, { useEffect, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
 import { useAdminAccess } from "../hooks/useAdminAccess";
+import { useIsClient } from "../hooks/useIsClient";
+import { useTenantBranding } from "../hooks/useTenantBranding";
 
 function initials(name) {
   if (!name) return "?";
@@ -14,6 +16,8 @@ export default function NewSidebar() {
   const navigate = useNavigate();
   const [profile, setProfile] = useState({ name: "", role: "" });
   const { allowed: admin } = useAdminAccess();
+  const { allowed: isClient } = useIsClient();
+  const { firmName, logoUrl } = useTenantBranding();
 
   useEffect(() => {
     const fetchProfile = async () => {
@@ -51,35 +55,49 @@ export default function NewSidebar() {
   return (
     <div className="sidebar">
       <div className="sb-logo">
-        <div className="sb-logo-mark">M</div>
-        <div><div className="sb-logo-name">Matterly</div><div className="sb-logo-plan">Law CRM</div></div>
+        {logoUrl ? (
+          <img src={logoUrl} alt={firmName} className="sb-logo-mark" style={{ objectFit: "contain" }} />
+        ) : (
+          <div className="sb-logo-mark">{firmName?.[0] || "M"}</div>
+        )}
+        <div><div className="sb-logo-name">{firmName}</div><div className="sb-logo-plan">Law CRM</div></div>
       </div>
 
-      <div className="sb-section">Main</div>
-      <NavLink to="/dashboard" className={linkClass}><i className="ti ti-layout-dashboard" aria-hidden="true"></i>Dashboard</NavLink>
-      <NavLink to="/courts" className={linkClass}><i className="ti ti-building-bank" aria-hidden="true"></i>Courts</NavLink>
-      <NavLink to="/cases/all" className={({ isActive }) => `sb-item${isActive || location.pathname.startsWith("/cases") ? " active" : ""}`}><i className="ti ti-briefcase" aria-hidden="true"></i>Cases</NavLink>
-      <NavLink to="/associates/list" className={({ isActive }) => `sb-item${isActive || location.pathname.startsWith("/associates") ? " active" : ""}`}><i className="ti ti-users" aria-hidden="true"></i>Associates</NavLink>
-
-      <div className="sb-section">Work</div>
-      <NavLink to="/tasks/all" className={linkClass}><i className="ti ti-checklist" aria-hidden="true"></i>Tasks</NavLink>
-      <NavLink to="/notices/hub" className={({ isActive }) => `sb-item${isActive || location.pathname.startsWith("/notices") ? " active" : ""}`}><i className="ti ti-send" aria-hidden="true"></i>Notices</NavLink>
-      <NavLink to="/notifications/global" className={({ isActive }) => `sb-item${isActive || location.pathname.startsWith("/notifications") ? " active" : ""}`}><i className="ti ti-bell" aria-hidden="true"></i>Notifications</NavLink>
-
-      {admin && (
+      {isClient ? (
         <>
-          <div className="sb-section">Finance</div>
-          <NavLink to="/bills/new" className={linkClass}><i className="ti ti-receipt" aria-hidden="true"></i>Billing</NavLink>
+          <div className="sb-section">Main</div>
+          <NavLink to="/my-case" className={linkClass}><i className="ti ti-briefcase" aria-hidden="true"></i>My Case</NavLink>
         </>
-      )}
-
-      <div className="sb-section">Admin</div>
-      {admin && (
+      ) : (
         <>
-          <NavLink to="/checker" className={linkClass}><i className="ti ti-shield-check" aria-hidden="true"></i>Checker</NavLink>
-          <NavLink to="/mobile-contacts" className={linkClass}><i className="ti ti-phone" aria-hidden="true"></i>Mobile contacts</NavLink>
-          <NavLink to="/master-data" className={linkClass}><i className="ti ti-folder" aria-hidden="true"></i>Master data</NavLink>
-          <NavLink to="/audit" className={linkClass}><i className="ti ti-history" aria-hidden="true"></i>Audit log</NavLink>
+          <div className="sb-section">Main</div>
+          <NavLink to="/dashboard" className={linkClass}><i className="ti ti-layout-dashboard" aria-hidden="true"></i>Dashboard</NavLink>
+          <NavLink to="/courts" className={linkClass}><i className="ti ti-building-bank" aria-hidden="true"></i>Courts</NavLink>
+          <NavLink to="/cases/all" className={({ isActive }) => `sb-item${isActive || location.pathname.startsWith("/cases") ? " active" : ""}`}><i className="ti ti-briefcase" aria-hidden="true"></i>Cases</NavLink>
+          <NavLink to="/associates/list" className={({ isActive }) => `sb-item${isActive || location.pathname.startsWith("/associates") ? " active" : ""}`}><i className="ti ti-users" aria-hidden="true"></i>Associates</NavLink>
+
+          <div className="sb-section">Work</div>
+          <NavLink to="/tasks/all" className={linkClass}><i className="ti ti-checklist" aria-hidden="true"></i>Tasks</NavLink>
+          <NavLink to="/notices/hub" className={({ isActive }) => `sb-item${isActive || location.pathname.startsWith("/notices") ? " active" : ""}`}><i className="ti ti-send" aria-hidden="true"></i>Notices</NavLink>
+          <NavLink to="/notifications/global" className={({ isActive }) => `sb-item${isActive || location.pathname.startsWith("/notifications") ? " active" : ""}`}><i className="ti ti-bell" aria-hidden="true"></i>Notifications</NavLink>
+
+          {admin && (
+            <>
+              <div className="sb-section">Finance</div>
+              <NavLink to="/bills/new" className={linkClass}><i className="ti ti-receipt" aria-hidden="true"></i>Billing</NavLink>
+            </>
+          )}
+
+          <div className="sb-section">Admin</div>
+          {admin && (
+            <>
+              <NavLink to="/checker" className={linkClass}><i className="ti ti-shield-check" aria-hidden="true"></i>Checker</NavLink>
+              <NavLink to="/mobile-contacts" className={linkClass}><i className="ti ti-phone" aria-hidden="true"></i>Mobile contacts</NavLink>
+              <NavLink to="/master-data" className={linkClass}><i className="ti ti-folder" aria-hidden="true"></i>Master data</NavLink>
+              <NavLink to="/audit" className={linkClass}><i className="ti ti-history" aria-hidden="true"></i>Audit log</NavLink>
+              <NavLink to="/branding" className={linkClass}><i className="ti ti-photo" aria-hidden="true"></i>Branding</NavLink>
+            </>
+          )}
         </>
       )}
       <NavLink to="/change-password" className={linkClass}><i className="ti ti-key" aria-hidden="true"></i>Change password</NavLink>

@@ -3,43 +3,22 @@
 > vite
 
 
-  VITE v5.4.21  ready in 742 ms
+  VITE v5.4.21  ready in 514 ms
 
   ➜  Local:   http://localhost:5173/
   ➜  Network: use --host to expose
-11:13:34 pm [vite] hmr update /src/components/DataTable.jsx
-11:13:41 pm [vite] hmr update /src/components/DataTable.jsx
-11:14:19 pm [vite] hmr update /src/pages/Tasks.jsx
-11:14:32 pm [vite] hmr update /src/pages/Tasks.jsx
-11:14:43 pm [vite] hmr update /src/pages/Tasks.jsx
-11:14:51 pm [vite] hmr update /src/pages/Tasks.jsx
-11:14:56 pm [vite] hmr update /src/pages/Tasks.jsx
-11:15:04 pm [vite] hmr update /src/pages/Tasks.jsx
-11:15:11 pm [vite] hmr update /src/pages/Tasks.jsx
-11:22:24 pm [vite] hmr update /src/pages/Tasks.jsx
-11:22:30 pm [vite] hmr update /src/pages/Tasks.jsx
-11:22:40 pm [vite] hmr update /src/pages/Tasks.jsx
-11:26:02 pm [vite] hmr update /src/pages/Tasks.jsx
-11:26:10 pm [vite] hmr update /src/pages/Tasks.jsx
-11:26:16 pm [vite] hmr update /src/pages/Tasks.jsx
-11:26:27 pm [vite] hmr update /src/pages/Tasks.jsx
-11:26:38 pm [vite] hmr update /src/pages/Tasks.jsx
-11:27:05 pm [vite] hmr update /src/pages/Tasks.jsx
-10:13:23 am [vite] hmr update /src/pages/Tasks.jsx
-10:31:48 am [vite] hmr update /src/pages/Tasks.jsx
-10:47:40 am [vite] hmr update /src/pages/AllCases.jsx
-10:47:47 am [vite] hmr update /src/pages/AllCases.jsx
-10:47:55 am [vite] hmr update /src/pages/AllCases.jsx
-10:48:03 am [vite] hmr update /src/pages/AllCases.jsx
-10:48:11 am [vite] hmr update /src/pages/AllCases.jsx
-10:48:18 am [vite] hmr update /src/pages/AllCases.jsx
-10:48:27 am [vite] hmr update /src/pages/AllCases.jsx
-10:48:51 am [vite] hmr update /src/pages/AllCases.jsx
-11:21:59 am [vite] hmr update /src/pages/Login.jsx
-11:21:59 am [vite] hmr update /src/pages/Login.jsx
-11:21:59 am [vite] hmr update /src/pages/Courts.jsx
-11:21:59 am [vite] hmr update /src/pages/Courts.jsx
-11:22:00 am [vite] hmr update /src/components/Sidebar.jsx
-11:22:00 am [vite] hmr update /src/components/Sidebar.jsx
-11:22:00 am [vite] hmr update /src/components/Header.jsx
-11:22:00 am [vite] hmr update /src/components/Header.jsx
+11:23:18 pm [vite] hmr update /src/components/NewSidebar.jsx, /src/index.css
+11:23:23 pm [vite] hmr update /src/components/NewSidebar.jsx, /src/index.css
+11:23:30 pm [vite] hmr update /src/components/NewSidebar.jsx, /src/index.css
+11:23:47 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
+11:23:57 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
+11:24:03 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
+11:24:08 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
+11:24:14 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
+11:24:20 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
+11:24:53 pm [vite] hmr update /src/pages/Bills.jsx, /src/index.css
+11:24:59 pm [vite] hmr update /src/pages/Bills.jsx, /src/index.css
+11:25:09 pm [vite] hmr update /src/pages/Bills.jsx, /src/index.css
+11:34:11 pm [vite] hmr update /src/App.jsx, /src/index.css
+11:34:22 pm [vite] hmr update /src/App.jsx, /src/index.css
+11:34:32 pm [vite] hmr update /src/components/NewSidebar.jsx, /src/index.css

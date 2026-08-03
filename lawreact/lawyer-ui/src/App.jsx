@@ -11,6 +11,7 @@ import MasterData from "./pages/MasterData";
 import ChangePassword from "./pages/ChangePassword";
 import Checker from "./pages/Checker";
 import AuditLog from "./pages/AuditLog";
+import BrandingSettings from "./pages/BrandingSettings";
 
 // --- CASES SUB-PAGES DIRECTORY ---
 import AddNewCase from "./pages/AddNewCase";
@@ -36,17 +37,21 @@ import DeliveredNotices from "./pages/DeliveredNotices";
 import UndeliveredNotices from "./pages/UndeliveredNotices";
 import Bills from "./pages/Bills";
 import AllBills from "./pages/AllBills";
+import MyCase from "./pages/MyCase";
+import LandingPage from "./pages/LandingPage";
 
 export default function App() {
   return (
     <BrowserRouter>
       <Routes>
-        {/* Public Authorization Endpoint */}
+        {/* Public marketing site + authorization endpoint */}
+        <Route path="/" element={<LandingPage />} />
         <Route path="/login" element={<Login />} />
 
         {/* Secured Ecosystem Application Interfaces */}
         <Route element={<ProtectedRoute><MainLayout /></ProtectedRoute>}>
           <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/my-case" element={<MyCase />} />
           <Route path="/courts" element={<Courts />} />
 
           {/* 1. Nested Cases Module */}
@@ -102,6 +107,7 @@ export default function App() {
           <Route path="/audit" element={<AuditLog />} />
           <Route path="/mobile-contacts" element={<MobileContacts />} />
           <Route path="/master-data" element={<MasterData />} />
+          <Route path="/branding" element={<BrandingSettings />} />
           <Route path="/change-password" element={<ChangePassword />} />
         </Route>
 

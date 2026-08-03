@@ -47,8 +47,8 @@ export default function Tasks() {
         <span
           className={`px-2 py-0.5 rounded text-xs font-bold ${
             row.priority === "HIGH"
-              ? "bg-red-100 text-red-700"
-              : "bg-gray-100 text-gray-700"
+              ? "bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300"
+              : "bg-gray-100 text-gray-700 dark:bg-gray-700/50 dark:text-gray-300"
           }`}
         >
           {row.priority}
@@ -62,10 +62,10 @@ export default function Tasks() {
       accessor: "actions",
       render: (row) => (
         <div className="flex items-center justify-end gap-2">
-          <button onClick={() => openViewModal(row)} className="hover:bg-gray-100 rounded px-1" title="View">
+          <button onClick={() => openViewModal(row)} className="hover:bg-gray-100 dark:hover:bg-gray-700 rounded px-1" title="View">
             👁️
           </button>
-          <button onClick={() => openEditModal(row)} className="hover:bg-gray-100 rounded px-1" title="Edit">
+          <button onClick={() => openEditModal(row)} className="hover:bg-gray-100 dark:hover:bg-gray-700 rounded px-1" title="Edit">
             ✏️
           </button>
           <button onClick={() => handleDelete(row.id)} className="hover:bg-red-100 rounded px-1" title="Delete">
@@ -210,11 +210,11 @@ export default function Tasks() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6">
+    <div className="p-6 max-w-7xl mx-auto space-y-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen">
       <div className="flex justify-between items-center">
         <div>
-          <h1 className="text-2xl font-bold text-gray-800">Operational Tasks</h1>
-          <p className="text-sm text-gray-500">
+          <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">Operational Tasks</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
             Action items aligned with scheduled client court hearings.
           </p>
         </div>
@@ -229,7 +229,7 @@ export default function Tasks() {
       {error && <div className="text-xs text-red-600 font-semibold">{error}</div>}
 
       {loading ? (
-        <div className="p-8 text-center text-gray-400 text-sm animate-pulse">
+        <div className="p-8 text-center text-gray-400 dark:text-gray-400 text-sm animate-pulse">
           Loading tasks...
         </div>
       ) : (
@@ -251,9 +251,9 @@ export default function Tasks() {
         <div className="fixed inset-0 bg-black/40 flex items-center justify-center z-50 p-4">
           <form
             onSubmit={handleSaveTask}
-            className="bg-white p-6 rounded-xl w-96 space-y-4 shadow-2xl"
+            className="bg-white dark:bg-gray-800 p-6 rounded-xl w-96 space-y-4 shadow-2xl"
           >
-            <h2 className="font-bold text-lg text-gray-900">
+            <h2 className="font-bold text-lg text-gray-900 dark:text-gray-100">
               {viewMode ? "View Task" : editingTaskId ? "Edit Task" : "Add New Task"}
             </h2>
 
@@ -261,7 +261,7 @@ export default function Tasks() {
               placeholder="Task Assignment"
               value={formData.task}
               disabled={viewMode}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               onChange={(e) => setFormData({ ...formData, task: e.target.value })}
               required
             />
@@ -270,14 +270,14 @@ export default function Tasks() {
               placeholder="Type (e.g. Legal Drafting)"
               value={formData.type}
               disabled={viewMode}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               onChange={(e) => setFormData({ ...formData, type: e.target.value })}
             />
 
             <select
               value={formData.priority}
               disabled={viewMode}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               onChange={(e) => setFormData({ ...formData, priority: e.target.value })}
             >
               <option value="HIGH">High</option>
@@ -288,7 +288,7 @@ export default function Tasks() {
             <select
               value={formData.status}
               disabled={viewMode}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               onChange={(e) => setFormData({ ...formData, status: e.target.value })}
             >
               <option value="PENDING">Pending</option>
@@ -300,7 +300,7 @@ export default function Tasks() {
               type="date"
               value={formData.dueDate}
               disabled={viewMode}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
             />
 
@@ -309,7 +309,7 @@ export default function Tasks() {
               value={formData.comments}
               rows={3}
               disabled={viewMode}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               onChange={(e) => setFormData({ ...formData, comments: e.target.value })}
             />
 
@@ -317,7 +317,7 @@ export default function Tasks() {
             <select
               value={formData.caseDetails.id}
               disabled={viewMode || !(isAdminUser || isSeniorAssociate)}
-              className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+              className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               onChange={(e) =>
                 setFormData({
                   ...formData,
@@ -339,7 +339,7 @@ export default function Tasks() {
               <select
                 value={formData.assignedTo.id}
                 disabled={viewMode}
-                className="w-full border border-gray-300 bg-white text-gray-900 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500"
+                className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
                 onChange={(e) =>
                   setFormData({
                     ...formData,
@@ -356,7 +356,7 @@ export default function Tasks() {
                 ))}
               </select>
             ) : (
-              <select disabled value={formData.assignedTo.id} className="w-full border border-gray-300 bg-gray-100 text-gray-500 p-2 rounded">
+              <select disabled value={formData.assignedTo.id} className="w-full border border-gray-300 dark:border-gray-600 bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400 p-2 rounded">
                 <option value={formData.assignedTo.id}>
                   {currentUser ? `${currentUser.name} ${currentUser.surname} (${currentUser.email})` : "Loading..."}
                 </option>
@@ -368,7 +368,7 @@ export default function Tasks() {
                 <button
                   type="button"
                   onClick={closeModal}
-                  className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100"
+                  className="px-4 py-2 border rounded text-gray-700 dark:text-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
                 >
                   Close
                 </button>
@@ -377,7 +377,7 @@ export default function Tasks() {
                   <button
                     type="button"
                     onClick={closeModal}
-                    className="px-4 py-2 border rounded text-gray-700 hover:bg-gray-100"
+                    className="px-4 py-2 border rounded text-gray-700 dark:text-gray-300 dark:border-gray-600 hover:bg-gray-100 dark:hover:bg-gray-700"
                   >
                     Cancel
                   </button>

@@ -149,35 +149,35 @@ export default function AllNotices({ embedded = false }) {
   };
 
   return (
-    <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-4">
+    <div className="p-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen space-y-6 print:bg-white print:p-0">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-gray-100 pb-4 dark:border-gray-700">
         <div>
           <span className="text-xs font-semibold text-gray-400 print:hidden">Notice / All</span>
-          <h1 className="text-2xl font-black text-gray-900 mt-1">All Followups List</h1>
+          <h1 className="text-2xl font-black text-gray-900 mt-1 dark:text-gray-100">All Followups List</h1>
           <p className="text-xs text-gray-400 mt-0.5">Pre-suit notices dispatched by the office</p>
         </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4 print:hidden">
+      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden dark:bg-gray-800 dark:border-gray-700">
+        <div className="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4 print:hidden dark:border-gray-700">
           <div className="flex flex-wrap items-center gap-1.5">
-            <button onClick={handleCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Copy</button>
-            <button onClick={() => handleExport("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Excel</button>
-            <button onClick={() => handleExport("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">CSV</button>
-            <button onClick={handlePrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
-            <button onClick={handlePrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
+            <button onClick={handleCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 dark:text-gray-300 dark:bg-gray-700/50 dark:border-gray-700 dark:hover:bg-gray-700">Copy</button>
+            <button onClick={() => handleExport("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 dark:text-gray-300 dark:bg-gray-700/50 dark:border-gray-700 dark:hover:bg-gray-700">Excel</button>
+            <button onClick={() => handleExport("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 dark:text-gray-300 dark:bg-gray-700/50 dark:border-gray-700 dark:hover:bg-gray-700">CSV</button>
+            <button onClick={handlePrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 dark:text-gray-300 dark:bg-gray-700/50 dark:border-gray-700 dark:hover:bg-gray-700">PDF</button>
+            <button onClick={handlePrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 dark:text-gray-300 dark:bg-gray-700/50 dark:border-gray-700 dark:hover:bg-gray-700">Print</button>
 
             <div className="relative">
               <button
                 onClick={() => setShowColVisibility(!showColVisibility)}
-                className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 flex items-center gap-1"
+                className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 flex items-center gap-1 dark:text-gray-300 dark:bg-gray-700/50 dark:border-gray-700 dark:hover:bg-gray-700"
               >
                 Column visibility ▾
               </button>
               {showColVisibility && (
-                <div className="absolute left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50 w-52 space-y-1 text-xs">
+                <div className="absolute left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50 w-52 space-y-1 text-xs dark:bg-gray-800 dark:border-gray-700">
                   {Object.keys(visibleColumns).map(col => (
-                    <label key={col} className="flex items-center space-x-2 p-1 hover:bg-gray-50 rounded cursor-pointer capitalize">
+                    <label key={col} className="flex items-center space-x-2 p-1 hover:bg-gray-50 rounded cursor-pointer capitalize dark:hover:bg-gray-700 dark:text-gray-300">
                       <input
                         type="checkbox"
                         checked={visibleColumns[col]}
@@ -196,14 +196,14 @@ export default function AllNotices({ embedded = false }) {
             placeholder="Search notices register..."
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
-            className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
+            className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56 dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100"
           />
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+              <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px] dark:bg-gray-700/50 dark:border-gray-700 dark:text-gray-400">
                 {visibleColumns.caseNumber && <th className="p-3">Case Number</th>}
                 {visibleColumns.offFileNo && <th className="p-3 w-24">Office File No.</th>}
                 {visibleColumns.referenceNo && <th className="p-3">Reference No.</th>}
@@ -217,23 +217,23 @@ export default function AllNotices({ embedded = false }) {
                 {visibleColumns.action && <th className="p-3 w-24 text-center print:hidden">Action</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-gray-700">
+            <tbody className="divide-y divide-gray-100 text-gray-700 dark:divide-gray-700 dark:text-gray-300">
               {loading ? (
                 <tr><td colSpan="11" className="p-8 text-center text-gray-400 font-medium animate-pulse">Syncing master notice listings...</td></tr>
               ) : displayRows.length === 0 ? (
                 <tr><td colSpan="11" className="p-8 text-center text-gray-400">No records managed inside this directory.</td></tr>
               ) : (
                 displayRows.map((n) => (
-                  <tr key={n.id} onClick={() => openDetails(n)} className="hover:bg-gray-50/50 transition-colors cursor-pointer">
-                    {visibleColumns.caseNumber && <td className="p-3 font-bold text-purple-900">{n.caseDetails?.caseNumber || "-"}</td>}
-                    {visibleColumns.offFileNo && <td className="p-3 font-semibold text-gray-500">{n.officeFileNo}</td>}
-                    {visibleColumns.referenceNo && <td className="p-3 font-bold text-purple-900">{n.referenceNo}</td>}
-                    {visibleColumns.plaintiff && <td className="p-3 font-medium text-gray-900">{getPlaintiff(n)}</td>}
-                    {visibleColumns.defendant && <td className="p-3 font-medium text-gray-700">{getDefendant(n)}</td>}
-                    {visibleColumns.noticeDate && <td className="p-3 text-gray-500">{n.noticeDate}</td>}
-                    {visibleColumns.dispatchDate && <td className="p-3 text-gray-500">{n.dispatchDate}</td>}
+                  <tr key={n.id} onClick={() => openDetails(n)} className="hover:bg-gray-50/50 transition-colors cursor-pointer dark:hover:bg-gray-700/50">
+                    {visibleColumns.caseNumber && <td className="p-3 font-bold text-purple-900 dark:text-purple-400">{n.caseDetails?.caseNumber || "-"}</td>}
+                    {visibleColumns.offFileNo && <td className="p-3 font-semibold text-gray-500 dark:text-gray-400">{n.officeFileNo}</td>}
+                    {visibleColumns.referenceNo && <td className="p-3 font-bold text-purple-900 dark:text-purple-400">{n.referenceNo}</td>}
+                    {visibleColumns.plaintiff && <td className="p-3 font-medium text-gray-900 dark:text-gray-100">{getPlaintiff(n)}</td>}
+                    {visibleColumns.defendant && <td className="p-3 font-medium text-gray-700 dark:text-gray-300">{getDefendant(n)}</td>}
+                    {visibleColumns.noticeDate && <td className="p-3 text-gray-500 dark:text-gray-400">{n.noticeDate}</td>}
+                    {visibleColumns.dispatchDate && <td className="p-3 text-gray-500 dark:text-gray-400">{n.dispatchDate}</td>}
                     {visibleColumns.courier && (
-                      <td className="p-3 text-[11px] font-medium text-gray-600">
+                      <td className="p-3 text-[11px] font-medium text-gray-600 dark:text-gray-300">
                         {n.courierName} <span className="text-gray-400 font-mono text-[10px]">({n.trackingNo})</span>
                       </td>
                     )}
@@ -245,7 +245,7 @@ export default function AllNotices({ embedded = false }) {
                     {visibleColumns.suitStatus && (
                       <td className="p-3">
                         <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                          n.suitStatus === "Filed" ? "bg-purple-100 text-purple-800" : "bg-gray-100 text-gray-600"
+                          n.suitStatus === "Filed" ? "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300" : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"
                         }`}>{n.suitStatus}</span>
                       </td>
                     )}
@@ -253,7 +253,7 @@ export default function AllNotices({ embedded = false }) {
                       <td className="p-3 text-center print:hidden">
                         <button
                           onClick={() => openDetails(n)}
-                          className="text-purple-700 hover:underline font-bold"
+                          className="text-purple-700 hover:underline font-bold dark:text-purple-400"
                         >
                           View Details
                         </button>

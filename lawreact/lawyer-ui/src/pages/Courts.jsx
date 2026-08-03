@@ -99,14 +99,14 @@ export default function Courts() {
   };
 
   return (
-    <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6">
+    <div className="p-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen space-y-6">
 
       {/* Module Hub Header */}
-      <div className="border-b border-gray-100 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div className="border-b border-gray-100 dark:border-gray-700 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <span className="text-xs font-semibold text-gray-400">Chambers Registry</span>
-          <h1 className="text-2xl font-black text-gray-900 mt-1">Court Chambers</h1>
-          <p className="text-xs text-gray-400 mt-0.5">Registered judicial forums, branches, and active jurisdictions.</p>
+          <span className="text-xs font-semibold text-gray-400 dark:text-gray-400">Chambers Registry</span>
+          <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">Court Chambers</h1>
+          <p className="text-xs text-gray-400 dark:text-gray-400 mt-0.5">Registered judicial forums, branches, and active jurisdictions.</p>
         </div>
         <button
           onClick={openAddModal}
@@ -117,9 +117,9 @@ export default function Courts() {
       </div>
 
       {/* Main Database Grid View */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
         {loading ? (
-          <div className="p-12 text-center text-gray-400 font-medium animate-pulse text-xs">
+          <div className="p-12 text-center text-gray-400 dark:text-gray-400 font-medium animate-pulse text-xs">
             Querying active judicial records from master node...
           </div>
         ) : (
@@ -144,24 +144,24 @@ export default function Courts() {
       {/* Unified Create / Edit Modal Layer */}
       {showModal && (
         <div className="fixed inset-0 bg-gray-900/40 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-xl border border-gray-200 shadow-xl max-w-md w-full overflow-hidden">
+          <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xl max-w-md w-full overflow-hidden">
 
-            <div className="p-4 bg-gray-50/50 border-b border-gray-100 flex items-center justify-between">
-              <h2 className="text-xs font-black text-gray-700 uppercase tracking-wider">
+            <div className="p-4 bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 flex items-center justify-between">
+              <h2 className="text-xs font-black text-gray-700 dark:text-gray-300 uppercase tracking-wider">
                 {editingCourt ? "Modify Court Index" : "Register Judicial Branch"}
               </h2>
-              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 font-bold text-sm">×</button>
+              <button onClick={() => setShowModal(false)} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200 font-bold text-sm">×</button>
             </div>
 
             <form onSubmit={handleSubmit} className="p-6 space-y-4">
               {message.text && (
-                <div className="p-2.5 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 rounded-lg">
+                <div className="p-2.5 text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-900/40 dark:text-amber-300 dark:border-amber-800 rounded-lg">
                   {message.text}
                 </div>
               )}
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-gray-700">Court Name*</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Court Name*</label>
                 <input
                   type="text"
                   name="name"
@@ -169,12 +169,12 @@ export default function Courts() {
                   value={formData.name}
                   onChange={handleInputChange}
                   placeholder="e.g., District & Sessions Court Pune"
-                  className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full px-3 py-2 text-xs bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-gray-700">Location / City*</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Location / City*</label>
                 <input
                   type="text"
                   name="location"
@@ -182,17 +182,17 @@ export default function Courts() {
                   value={formData.location}
                   onChange={handleInputChange}
                   placeholder="e.g., Shivajinagar, Pune"
-                  className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500"
+                  className="w-full px-3 py-2 text-xs bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="block text-xs font-bold text-gray-700">Jurisdiction Type*</label>
+                <label className="block text-xs font-bold text-gray-700 dark:text-gray-300">Jurisdiction Type*</label>
                 <select
                   name="type"
                   value={formData.type}
                   onChange={handleInputChange}
-                  className="w-full px-3 py-2 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 text-gray-800 font-medium"
+                  className="w-full px-3 py-2 text-xs bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 text-gray-800 dark:text-gray-100 font-medium"
                 >
                   <option value="Supreme">Supreme</option>
                   <option value="High Court">High Court</option>
@@ -203,12 +203,12 @@ export default function Courts() {
               </div>
 
               {/* Action Toolbar */}
-              <div className="pt-3 border-t border-gray-100 flex items-center justify-between gap-2">
+              <div className="pt-3 border-t border-gray-100 dark:border-gray-700 flex items-center justify-between gap-2">
                 {editingCourt ? (
                   <button
                     type="button"
                     onClick={() => handleDelete(editingCourt.id)}
-                    className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline bg-rose-50 px-2.5 py-1.5 rounded-lg border border-rose-100"
+                    className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline bg-rose-50 dark:bg-rose-900/40 dark:text-rose-300 px-2.5 py-1.5 rounded-lg border border-rose-100 dark:border-rose-800"
                   >
                     Deregister
                   </button>
@@ -218,7 +218,7 @@ export default function Courts() {
                   <button
                     type="button"
                     onClick={() => setShowModal(false)}
-                    className="px-3 py-2 text-xs font-bold text-gray-500 bg-white hover:bg-gray-50 border border-gray-200 rounded-lg"
+                    className="px-3 py-2 text-xs font-bold text-gray-500 dark:text-gray-300 bg-white dark:bg-gray-800 hover:bg-gray-50 dark:hover:bg-gray-700 border border-gray-200 dark:border-gray-600 rounded-lg"
                   >
                     Cancel
                   </button>

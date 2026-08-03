@@ -70,22 +70,22 @@ export default function Sidebar() {
     setOpenMenus((prev) => ({ ...prev, [menuKey]: !prev[menuKey] }));
   };
 
-  const parentClass = "w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-gray-700 rounded-lg hover:bg-gray-50 transition-colors select-none";
+  const parentClass = "w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium text-gray-700 dark:text-gray-300 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors select-none";
 
   const subLinkClass = ({ isActive }) =>
     `block py-1.5 px-3 text-xs font-medium rounded transition-colors ${
       isActive
-        ? "bg-purple-50 text-purple-700 font-bold border-l-2 border-purple-700"
-        : "text-gray-600 hover:text-purple-700 hover:bg-gray-50/50"
+        ? "bg-purple-50 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400 font-bold border-l-2 border-purple-700 dark:border-purple-400"
+        : "text-gray-600 dark:text-gray-300 hover:text-purple-700 dark:hover:text-purple-400 hover:bg-gray-50/50 dark:hover:bg-gray-700/50"
     }`;
 
   const rootLinkClass = ({ isActive }) =>
     `flex items-center space-x-3 px-4 py-2.5 text-sm font-medium rounded-lg transition-colors ${
-      isActive ? "bg-purple-50 text-purple-700 font-bold" : "text-gray-700 hover:bg-gray-50"
+      isActive ? "bg-purple-50 text-purple-700 dark:bg-purple-900/40 dark:text-purple-400 font-bold" : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-gray-700"
     }`;
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-200 flex flex-col h-full overflow-hidden shadow-xs">
+    <aside className="w-64 bg-white dark:bg-gray-800 border-r border-gray-200 dark:border-gray-700 flex flex-col h-full overflow-hidden shadow-xs">
       <div className="p-4 border-b border-gray-100 flex items-center space-x-3 bg-purple-900 text-white flex-shrink-0">
         <div className="p-2 bg-white/10 rounded-lg text-lg">⚖️</div>
         <div>
@@ -108,10 +108,10 @@ export default function Sidebar() {
         <div>
           <button onClick={() => toggleMenu("cases")} className={parentClass}>
             <div className="flex items-center space-x-3"><span>🧳</span> <span>Cases</span></div>
-            <span className="text-xs text-gray-400">{openMenus.cases ? "▲" : "▼"}</span>
+            <span className="text-xs text-gray-400 dark:text-gray-400">{openMenus.cases ? "▲" : "▼"}</span>
           </button>
           {openMenus.cases && (
-            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 ml-6">
+            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 dark:border-gray-700 ml-6">
               <NavLink to="/cases/new" className={subLinkClass}>Add New Case</NavLink>
               <NavLink to="/cases/particular-date" className={subLinkClass}>Case for Particular Date</NavLink>
               <NavLink to="/cases/between-dates" className={subLinkClass}>Case Between Dates</NavLink>
@@ -128,10 +128,10 @@ export default function Sidebar() {
         <div>
           <button onClick={() => toggleMenu("associates")} className={parentClass}>
             <div className="flex items-center space-x-3"><span>👤</span> <span>Associates</span></div>
-            <span className="text-xs text-gray-400">{openMenus.associates ? "▲" : "▼"}</span>
+            <span className="text-xs text-gray-400 dark:text-gray-400">{openMenus.associates ? "▲" : "▼"}</span>
           </button>
           {openMenus.associates && (
-            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 ml-6">
+            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 dark:border-gray-700 ml-6">
               <NavLink to="/associates/new" className={subLinkClass}>Add New Associate</NavLink>
               <NavLink to="/associates/list" className={subLinkClass}>Associates List</NavLink>
             </div>
@@ -142,10 +142,10 @@ export default function Sidebar() {
         <div>
           <button onClick={() => toggleMenu("tasks")} className={parentClass}>
             <div className="flex items-center space-x-3"><span>☑️</span> <span>Tasks</span></div>
-            <span className="text-xs text-gray-400">{openMenus.tasks ? "▲" : "▼"}</span>
+            <span className="text-xs text-gray-400 dark:text-gray-400">{openMenus.tasks ? "▲" : "▼"}</span>
           </button>
           {openMenus.tasks && (
-            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 ml-6">
+            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 dark:border-gray-700 ml-6">
               <NavLink to="/tasks/all" className={subLinkClass}>All Tasks</NavLink>
             </div>
           )}
@@ -155,10 +155,10 @@ export default function Sidebar() {
         <div>
           <button onClick={() => toggleMenu("notifications")} className={parentClass}>
             <div className="flex items-center space-x-3"><span>🔔</span> <span>Notifications</span></div>
-            <span className="text-xs text-gray-400">{openMenus.notifications ? "▲" : "▼"}</span>
+            <span className="text-xs text-gray-400 dark:text-gray-400">{openMenus.notifications ? "▲" : "▼"}</span>
           </button>
           {openMenus.notifications && (
-            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 ml-6">
+            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 dark:border-gray-700 ml-6">
               <NavLink to="/notifications/global" className={subLinkClass}>Global List</NavLink>
               <NavLink to="/notifications/successful" className={subLinkClass}>Successful List</NavLink>
               <NavLink to="/notifications/unsuccessful" className={subLinkClass}>Unsuccessful List</NavLink>
@@ -171,10 +171,10 @@ export default function Sidebar() {
         <div>
           <button onClick={() => toggleMenu("notice")} className={parentClass}>
             <div className="flex items-center space-x-3"><span>📄</span> <span>Notice</span></div>
-            <span className="text-xs text-gray-400">{openMenus.notice ? "▲" : "▼"}</span>
+            <span className="text-xs text-gray-400 dark:text-gray-400">{openMenus.notice ? "▲" : "▼"}</span>
           </button>
           {openMenus.notice && (
-            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 ml-6">
+            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 dark:border-gray-700 ml-6">
               <NavLink to="/notices/hub" className={subLinkClass}>Notice Hub</NavLink>
               <NavLink to="/notices/followups" className={subLinkClass}>All Followups List</NavLink>
             </div>
@@ -185,10 +185,10 @@ export default function Sidebar() {
         <div>
           <button onClick={() => toggleMenu("bill")} className={parentClass}>
             <div className="flex items-center space-x-3"><span>💵</span> <span>Bill</span></div>
-            <span className="text-xs text-gray-400">{openMenus.bill ? "▲" : "▼"}</span>
+            <span className="text-xs text-gray-400 dark:text-gray-400">{openMenus.bill ? "▲" : "▼"}</span>
           </button>
           {openMenus.bill && (
-            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 ml-6">
+            <div className="pl-6 pr-2 mt-1 space-y-1 border-l border-gray-100 dark:border-gray-700 ml-6">
               <NavLink to="/bills/new" className={subLinkClass}>Add New</NavLink>
             </div>
           )}

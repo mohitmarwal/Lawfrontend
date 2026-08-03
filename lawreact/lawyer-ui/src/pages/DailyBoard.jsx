@@ -100,41 +100,41 @@ const handleCopy = () => {
   const displayRows = filteredCases.slice(page * pageSize, page * pageSize + pageSize);
 
   return (
-    <div className="p-6 space-y-6 bg-gray-50 min-h-screen">
-      <div className="flex justify-between items-center border-b border-gray-200 pb-5">
+    <div className="p-6 space-y-6 bg-gray-50 dark:bg-gray-900 min-h-screen">
+      <div className="flex justify-between items-center border-b border-gray-200 dark:border-gray-700 pb-5">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Daily Board</h1>
-          <p className="text-sm text-gray-500">Cases listed for {selectedDate}.</p>
+          <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 ">Daily Board</h1>
+          <p className="text-sm text-gray-500 dark:text-gray-400 ">Cases listed for {selectedDate}.</p>
         </div>
         <div className="flex items-center gap-3">
-          <label className="text-xs font-bold text-gray-700 uppercase">Select Date:</label>
+          <label className="text-xs font-bold text-gray-700 dark:text-gray-300 uppercase">Select Date:</label>
           <input
             type="date"
             value={selectedDate}
             onChange={(e) => { setSelectedDate(e.target.value); setPage(0); }}
-            className="border border-gray-300 rounded-md px-3 py-1.5 text-sm text-gray-700 bg-white focus:ring-1 focus:ring-gray-400 outline-none"
+            className="border border-gray-300 dark:border-gray-600 rounded-md px-3 py-1.5 text-sm text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 focus:ring-1 focus:ring-gray-400 outline-none"
           />
         </div>
       </div>
 
-      <div className="bg-white p-4 rounded-xl border border-gray-200 shadow-sm flex justify-between items-center gap-4">
+      <div className="bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm flex justify-between items-center gap-4">
         <div className="flex gap-2">
-          <button onClick={() => handleCopy()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Copy</button>
-          <button onClick={() => handleExportFile('xls')} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Excel</button>
-          <button onClick={() => handleExportFile('csv')} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">CSV</button>
-          <button onClick={handlePrintTable} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
+          <button onClick={() => handleCopy()} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">Copy</button>
+          <button onClick={() => handleExportFile('xls')} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">Excel</button>
+          <button onClick={() => handleExportFile('csv')} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">CSV</button>
+          <button onClick={handlePrintTable} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">Print</button>
 
           <div className="relative">
             <button
               onClick={() => setShowColVisibility(!showColVisibility)}
-              className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100"
+              className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700"
             >
               Column visibility
             </button>
             {showColVisibility && (
-              <div className="absolute right-0 mt-2 w-48 bg-white border border-gray-200 rounded-lg shadow-xl p-2 z-10 text-xs">
+              <div className="absolute right-0 mt-2 w-48 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-xl p-2 z-10 text-xs">
                 {Object.keys(visibleCols).map(col => (
-                  <label key={col} className="flex items-center gap-2 p-1 cursor-pointer hover:bg-gray-50">
+                  <label key={col} className="flex items-center gap-2 p-1 cursor-pointer hover:bg-gray-50 dark:hover:bg-gray-700 ">
                     <input type="checkbox" checked={visibleCols[col]} onChange={() => toggleColumn(col)} />
                     {col.toUpperCase()}
                   </label>
@@ -147,13 +147,13 @@ const handleCopy = () => {
             placeholder="Search records..."
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
-            className="bg-gray-100 border border-gray-200 rounded-lg px-4 py-2 text-sm w-64 focus:ring-1 focus:ring-gray-400 outline-none"
+            className="bg-gray-100 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-lg px-4 py-2 text-sm w-64 focus:ring-1 focus:ring-gray-400 outline-none dark:text-gray-100"
         />
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-sm overflow-hidden">
         <table className="w-full text-left">
-          <thead className="bg-gray-50 border-b border-gray-200 text-gray-400 text-[11px] font-bold uppercase">
+          <thead className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-400 text-[11px] font-bold uppercase">
             <tr>
               <th className="p-4">#</th>
               {visibleCols.fileNo && <th className="p-4">Off. File No.</th>}
@@ -167,16 +167,16 @@ const handleCopy = () => {
           <tbody className="divide-y text-sm">
             {loading ? <tr><td colSpan="7" className="p-10 text-center">Loading...</td></tr> :
              displayRows.length > 0 ? displayRows.map((item, idx) => (
-              <tr key={idx} className="hover:bg-gray-50">
-                <td className="p-4 text-gray-400">{page * pageSize + idx + 1}</td>
-                {visibleCols.fileNo && <td className="p-4 text-purple-900 font-semibold">{item.fileNo || "-"}</td>}
+              <tr key={idx} className="hover:bg-gray-50 dark:hover:bg-gray-700 ">
+                <td className="p-4 text-gray-400 dark:text-gray-400 ">{page * pageSize + idx + 1}</td>
+                {visibleCols.fileNo && <td className="p-4 text-purple-900 dark:text-purple-400 font-semibold">{item.fileNo || "-"}</td>}
                 {visibleCols.regNo && <td className="p-4 font-mono text-xs">{item.regNo}</td>}
                 {visibleCols.parties && <td className="p-4">{item.parties}</td>}
                 {visibleCols.court && <td className="p-4">{item.court}</td>}
-                {visibleCols.prevDate && <td className="p-4 text-gray-500 text-xs">{item.prevDate || "-"}</td>}
-                {visibleCols.nextDate && <td className="p-4 text-purple-700 font-bold text-xs">{item.nextDate}</td>}
+                {visibleCols.prevDate && <td className="p-4 text-gray-500 dark:text-gray-400 text-xs">{item.prevDate || "-"}</td>}
+                {visibleCols.nextDate && <td className="p-4 text-purple-700 dark:text-purple-400 font-bold text-xs">{item.nextDate}</td>}
               </tr>
-            )) : <tr><td colSpan="7" className="p-12 text-center text-gray-500">No records found.</td></tr>}
+            )) : <tr><td colSpan="7" className="p-12 text-center text-gray-500 dark:text-gray-400 ">No records found.</td></tr>}
 
           </tbody>
         </table>

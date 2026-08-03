@@ -12,7 +12,7 @@ const FETCH_ALL_SIZE = 2000;
 export default function MasterData() {
   const { checking, allowed } = useAdminAccess();
   if (checking) {
-    return <div className="p-6 text-sm text-gray-400 animate-pulse">Checking access…</div>;
+    return <div className="p-6 text-sm text-gray-400 dark:text-gray-400 animate-pulse">Checking access…</div>;
   }
   if (!allowed) {
     return <Navigate to="/dashboard" replace />;
@@ -155,30 +155,30 @@ export default function MasterData() {
   };
 
   return (
-    <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
+    <div className="p-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen space-y-6 print:bg-white print:p-0">
       <div className="print:hidden">
-        <span className="text-xs font-semibold text-gray-400">Master Data</span>
-        <h1 className="text-2xl font-black text-gray-900 mt-1">Authoritative Client / Litigant Directory</h1>
-        <p className="text-sm text-gray-500">Unified contact registry for quick communications mapping.</p>
+        <span className="text-xs font-semibold text-gray-400 dark:text-gray-400">Master Data</span>
+        <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">Authoritative Client / Litigant Directory</h1>
+        <p className="text-sm text-gray-500 dark:text-gray-400">Unified contact registry for quick communications mapping.</p>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4 print:hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div className="flex flex-wrap items-center gap-1.5">
-            <button onClick={handleCopy} className="px-4 py-1.5 text-xs border rounded hover:bg-gray-50">Copy</button>
-            <button onClick={() => handleExport("xls")} className="px-4 py-1.5 text-xs border rounded hover:bg-gray-50">Excel</button>
-            <button onClick={() => handleExport("csv")} className="px-4 py-1.5 text-xs border rounded hover:bg-gray-50">CSV</button>
-            <button onClick={handlePrint} className="px-4 py-1.5 text-xs border rounded hover:bg-gray-50">PDF</button>
-            <button onClick={handlePrint} className="px-4 py-1.5 text-xs border rounded hover:bg-gray-50">Print</button>
+            <button onClick={handleCopy} className="px-4 py-1.5 text-xs border dark:border-gray-700 dark:text-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Copy</button>
+            <button onClick={() => handleExport("xls")} className="px-4 py-1.5 text-xs border dark:border-gray-700 dark:text-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Excel</button>
+            <button onClick={() => handleExport("csv")} className="px-4 py-1.5 text-xs border dark:border-gray-700 dark:text-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700">CSV</button>
+            <button onClick={handlePrint} className="px-4 py-1.5 text-xs border dark:border-gray-700 dark:text-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700">PDF</button>
+            <button onClick={handlePrint} className="px-4 py-1.5 text-xs border dark:border-gray-700 dark:text-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Print</button>
 
             <div className="relative">
-              <button onClick={() => setShowColVisibility(!showColVisibility)} className="px-4 py-1.5 text-xs border rounded hover:bg-gray-50 flex items-center gap-1">Column visibility ▾</button>
+              <button onClick={() => setShowColVisibility(!showColVisibility)} className="px-4 py-1.5 text-xs border dark:border-gray-700 dark:text-gray-300 rounded hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-1">Column visibility ▾</button>
               {showColVisibility && (
-                <div className="absolute left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50 w-56 text-sm space-y-1">
+                <div className="absolute left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-2 z-50 w-56 text-sm space-y-1">
                   {Object.keys(visibleColumns).map(key => (
-                    <label key={key} className="flex items-center gap-2 p-1 hover:bg-gray-50 rounded cursor-pointer">
+                    <label key={key} className="flex items-center gap-2 p-1 hover:bg-gray-50 dark:hover:bg-gray-700 rounded cursor-pointer">
                       <input type="checkbox" checked={visibleColumns[key]} onChange={() => setVisibleColumns(p => ({...p, [key]: !p[key]}))} className="accent-purple-600" />
-                      <span className="capitalize">{key.replace(/([A-Z])/g, ' $1')}</span>
+                      <span className="capitalize dark:text-gray-300">{key.replace(/([A-Z])/g, ' $1')}</span>
                     </label>
                   ))}
                 </div>
@@ -190,14 +190,14 @@ export default function MasterData() {
             placeholder="Search litigants..."
             value={searchTerm}
             onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
-            className="px-4 py-2 border border-gray-300 bg-white text-gray-900 rounded-xl focus:ring-2 focus:ring-purple-500 w-72"
+            className="px-4 py-2 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-xl focus:ring-2 focus:ring-purple-500 w-72"
           />
         </div>
 
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
-              <tr className="bg-gray-50 border-b text-xs uppercase font-semibold text-gray-600">
+              <tr className="bg-gray-50 dark:bg-gray-700/50 border-b dark:border-gray-700 text-xs uppercase font-semibold text-gray-600 dark:text-gray-300">
                 {visibleColumns.caseNo && <th className="p-4 text-left">#Reg. Case No.</th>}
                 {visibleColumns.fileNo && <th className="p-4 text-left">File No.</th>}
                 {visibleColumns.parties && <th className="p-4 text-left">Parties Name</th>}
@@ -206,19 +206,19 @@ export default function MasterData() {
                 {visibleColumns.action && <th className="p-4 text-center print:hidden">Action</th>}
               </tr>
             </thead>
-            <tbody className="divide-y text-gray-700">
+            <tbody className="divide-y dark:divide-gray-700 text-gray-700 dark:text-gray-300">
               {loading ? (
-                <tr><td colSpan="6" className="p-12 text-center text-gray-400">Loading master data...</td></tr>
+                <tr><td colSpan="6" className="p-12 text-center text-gray-400 dark:text-gray-400">Loading master data...</td></tr>
               ) : displayLitigants.length === 0 ? (
-                <tr><td colSpan="6" className="p-12 text-center text-gray-400">No records found</td></tr>
+                <tr><td colSpan="6" className="p-12 text-center text-gray-400 dark:text-gray-400">No records found</td></tr>
               ) : (
                 displayLitigants.map((l) => (
-                  <tr key={l.id} className="hover:bg-gray-50">
+                  <tr key={l.id} className="hover:bg-gray-50 dark:hover:bg-gray-700">
                     {visibleColumns.caseNo && <td className="p-4 font-semibold">{l.caseNumber}</td>}
                     {visibleColumns.fileNo && <td className="p-4">{l.officeFileNumber}</td>}
                     {visibleColumns.parties && (
                       <td className="p-4">
-                        {l.plaintiff} <span className="text-gray-400">vs</span> {l.defendant}
+                        {l.plaintiff} <span className="text-gray-400 dark:text-gray-400">vs</span> {l.defendant}
                       </td>
                     )}
                     {visibleColumns.mobile && <td className="p-4 text-sm">{l.mobile}</td>}
@@ -227,7 +227,7 @@ export default function MasterData() {
                       <td className="p-4 text-center print:hidden">
                         <button
                           onClick={() => openDetails(l)}
-                          className="text-purple-700 hover:underline font-bold"
+                          className="text-purple-700 dark:text-purple-400 hover:underline font-bold"
                         >
                           View Details
                         </button>
@@ -253,11 +253,11 @@ export default function MasterData() {
       {/* View Details Modal */}
       {selectedCase && (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-auto">
-            <div className="p-6 border-b flex justify-between items-center">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-2xl max-h-[90vh] overflow-auto">
+            <div className="p-6 border-b dark:border-gray-700 flex justify-between items-center">
               <div>
-                <h2 className="text-2xl font-bold">{selectedCase.caseNumber}</h2>
-                <p className="text-gray-500">{selectedCase.court?.name}</p>
+                <h2 className="text-2xl font-bold dark:text-gray-100">{selectedCase.caseNumber}</h2>
+                <p className="text-gray-500 dark:text-gray-400">{selectedCase.court?.name}</p>
               </div>
               <button onClick={closeDetails} className="text-2xl">✕</button>
             </div>
@@ -265,52 +265,52 @@ export default function MasterData() {
             <div className="p-6 space-y-6">
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Plaintiff</p>
-                  <p className="font-medium text-lg">{selectedCase.plaintiff}</p>
+                  <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Plaintiff</p>
+                  <p className="font-medium text-lg dark:text-gray-100">{selectedCase.plaintiff}</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Defendant</p>
-                  <p className="font-medium text-lg">{selectedCase.defendant}</p>
+                  <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Defendant</p>
+                  <p className="font-medium text-lg dark:text-gray-100">{selectedCase.defendant}</p>
                 </div>
               </div>
 
               <div>
-                <p className="text-xs uppercase text-gray-500">Description</p>
-                <p className="mt-1 text-gray-700">{selectedCase.description || "No description available"}</p>
+                <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Description</p>
+                <p className="mt-1 text-gray-700 dark:text-gray-300">{selectedCase.description || "No description available"}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-6">
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Filing Date</p>
-                  <p>{selectedCase.filingDate || "-"}</p>
+                  <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Filing Date</p>
+                  <p className="dark:text-gray-100">{selectedCase.filingDate || "-"}</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Next Date</p>
-                  <p>{selectedCase.nextDate || "-"}</p>
+                  <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Next Date</p>
+                  <p className="dark:text-gray-100">{selectedCase.nextDate || "-"}</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Status</p>
-                  <p className="capitalize font-medium">{selectedCase.status}</p>
+                  <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Status</p>
+                  <p className="capitalize font-medium dark:text-gray-100">{selectedCase.status}</p>
                 </div>
                 <div>
-                  <p className="text-xs uppercase text-gray-500">Assigned To</p>
-                  <p>{selectedCase.assignedUser?.name} {selectedCase.assignedUser?.surname}</p>
+                  <p className="text-xs uppercase text-gray-500 dark:text-gray-400">Assigned To</p>
+                  <p className="dark:text-gray-100">{selectedCase.assignedUser?.name} {selectedCase.assignedUser?.surname}</p>
                 </div>
               </div>
 
-              <div className="bg-gray-50 p-5 rounded-xl">
-                <p className="text-xs uppercase text-gray-500 mb-3">Contact Information</p>
-                <div className="space-y-2">
+              <div className="bg-gray-50 dark:bg-gray-700/50 p-5 rounded-xl">
+                <p className="text-xs uppercase text-gray-500 dark:text-gray-400 mb-3">Contact Information</p>
+                <div className="space-y-2 dark:text-gray-100">
                   <p><strong>Mobile:</strong> {selectedCase.mobile}</p>
                   <p><strong>Email:</strong> {selectedCase.email}</p>
                 </div>
               </div>
             </div>
 
-            <div className="p-6 border-t flex justify-end gap-3">
+            <div className="p-6 border-t dark:border-gray-700 flex justify-end gap-3">
               <button
                 onClick={() => printLitigantDetails(selectedCase)}
-                className="px-6 py-3 border border-gray-300 rounded-xl text-gray-700 hover:bg-gray-100"
+                className="px-6 py-3 border border-gray-300 dark:border-gray-600 rounded-xl text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700"
               >
                 Print
               </button>

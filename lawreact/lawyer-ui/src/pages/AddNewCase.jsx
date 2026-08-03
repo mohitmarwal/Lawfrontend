@@ -151,55 +151,55 @@ export default function AddNewCase() {
   };
 
   return (
-    <div className="p-6 bg-[#FBFBFC] min-h-screen max-w-4xl mx-auto space-y-6">
+    <div className="p-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen max-w-4xl mx-auto space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Cases</h1>
-        <h2 className="text-lg font-semibold text-gray-700 mt-2">Add New Case</h2>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100 ">Cases</h1>
+        <h2 className="text-lg font-semibold text-gray-700 dark:text-gray-300 mt-2">Add New Case</h2>
       </div>
 
       {message.text && (
-        <div className={`p-4 rounded-lg text-sm ${message.type === "success" ? "bg-green-50 text-green-700" : "bg-red-50 text-red-700"}`}>
+        <div className={`p-4 rounded-lg text-sm ${message.type === "success" ? "bg-green-50 dark:bg-green-900/40 text-green-700 dark:text-green-300" : "bg-red-50 dark:bg-red-900/40 text-red-700 dark:text-red-300"}`}>
           {message.type === "success" ? "✅" : "⚠️"} {message.text}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="bg-white rounded-xl border border-gray-200 p-6 space-y-6 shadow-2xs">
+      <form onSubmit={handleSubmit} className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 p-6 space-y-6 shadow-2xs">
 
         {/* Core Case Input Data Rows */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Filing Date*</label>
-            <input type="date" required name="filingDate" value={formData.filingDate} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50" />
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Filing Date*</label>
+            <input type="date" required name="filingDate" value={formData.filingDate} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Case Number*</label>
-            <input type="text" required name="caseNumber" value={formData.caseNumber} onChange={handleChange} placeholder="e.g. RCS/214/2024" className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50" />
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Case Number*</label>
+            <input type="text" required name="caseNumber" value={formData.caseNumber} onChange={handleChange} placeholder="e.g. RCS/214/2024" className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Office File Number*</label>
-            <input type="text" required name="officeFileNumber" value={formData.officeFileNumber} onChange={handleChange} placeholder="e.g. 1024" className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50" />
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Office File Number*</label>
+            <input type="text" required name="officeFileNumber" value={formData.officeFileNumber} onChange={handleChange} placeholder="e.g. 1024" className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Next Date</label>
-            <input type="date" name="nextDate" value={formData.nextDate} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50" />
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Next Date</label>
+            <input type="date" name="nextDate" value={formData.nextDate} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100" />
           </div>
         </div>
 
         {/* Classification Setup Matrix */}
-        <div className="bg-purple-50/20 p-4 rounded-xl border border-purple-100/50">
-          <h3 className="text-xs font-bold text-purple-800 uppercase tracking-wider mb-3">Classification & Deadlines</h3>
+        <div className="bg-purple-50/20 dark:bg-purple-900/10 p-4 rounded-xl border border-purple-100/50 dark:border-purple-900/40">
+          <h3 className="text-xs font-bold text-purple-800 dark:text-purple-400 uppercase tracking-wider mb-3">Classification & Deadlines</h3>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Case Type</label>
-              <input type="text" name="caseType" value={formData.caseType} onChange={handleChange} placeholder="e.g. Civil Suit" className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-white" />
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Case Type</label>
+              <input type="text" name="caseType" value={formData.caseType} onChange={handleChange} placeholder="e.g. Civil Suit" className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 dark:text-gray-100" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Matter Type</label>
-              <input type="text" name="matterType" value={formData.matterType} onChange={handleChange} placeholder="e.g. Property Dispute" className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-white" />
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Matter Type</label>
+              <input type="text" name="matterType" value={formData.matterType} onChange={handleChange} placeholder="e.g. Property Dispute" className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 dark:text-gray-100" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Limitation Date</label>
-              <input type="date" name="limitationDate" value={formData.limitationDate} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-white" />
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Limitation Date</label>
+              <input type="date" name="limitationDate" value={formData.limitationDate} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-800 dark:text-gray-100" />
             </div>
           </div>
         </div>
@@ -207,16 +207,16 @@ export default function AddNewCase() {
         {/* User Mapping Component Fields */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Assigned Associate / Lawyer*</label>
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Assigned Associate / Lawyer*</label>
             {isAdminUser ? (
-              <select name="assignedUserId" value={formData.assignedUserId} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50">
+              <select name="assignedUserId" value={formData.assignedUserId} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100">
                 <option value="">{loadingAssociates ? "Loading associates..." : "Choose assigned associate..."}</option>
                 {associatesList.map((associate) => (
                   <option key={associate.id} value={associate.id}>{associate.name} {associate.surname} ({associate.email})</option>
                 ))}
               </select>
             ) : (
-              <select disabled value={formData.assignedUserId} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-100 text-gray-500">
+              <select disabled value={formData.assignedUserId} className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-100 dark:bg-gray-700 text-gray-500 dark:text-gray-400">
                 <option value={formData.assignedUserId}>
                   {currentUser ? `${currentUser.name} ${currentUser.surname} (${currentUser.email})` : "Loading..."}
                 </option>
@@ -224,8 +224,8 @@ export default function AddNewCase() {
             )}
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Court Forum*</label>
-            <select required name="courtId" value={formData.courtId} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50">
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Court Forum*</label>
+            <select required name="courtId" value={formData.courtId} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100">
               <option value="">{loadingCourts ? "Polling locations..." : "Choose destination court..."}</option>
               {courtsList.map((court) => (
                 <option key={court.id} value={court.id}>{court.name} — {court.location}</option>
@@ -237,27 +237,27 @@ export default function AddNewCase() {
         {/* Parties Data Group */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Plaintiff Name*</label>
-            <input type="text" required name="plaintiff" value={formData.plaintiff} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50" />
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Plaintiff Name*</label>
+            <input type="text" required name="plaintiff" value={formData.plaintiff} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100" />
           </div>
           <div>
-            <label className="block text-xs font-semibold text-gray-600 mb-1">Defendant Name*</label>
-            <input type="text" required name="defendant" value={formData.defendant} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50" />
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Defendant Name*</label>
+            <input type="text" required name="defendant" value={formData.defendant} onChange={handleChange} className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100" />
           </div>
         </div>
 
         {/* Text Description Box */}
         <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-1">Case Description</label>
-          <textarea rows="2" name="description" value={formData.description} onChange={handleChange} placeholder="Summary notes..." className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50 resize-none" />
+          <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Case Description</label>
+          <textarea rows="2" name="description" value={formData.description} onChange={handleChange} placeholder="Summary notes..." className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100 resize-none" />
         </div>
 
         {/* Status Checkbox/Radio selectors */}
         <div>
-          <label className="block text-xs font-semibold text-gray-600 mb-2">Case Status</label>
+          <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-2">Case Status</label>
           <div className="flex space-x-4">
             {["Pending", "Disposed of"].map((statusOption) => (
-              <label key={statusOption} className="flex items-center space-x-2 text-xs text-gray-700 cursor-pointer">
+              <label key={statusOption} className="flex items-center space-x-2 text-xs text-gray-700 dark:text-gray-300 cursor-pointer">
                 <input
                   type="radio"
                   name="status"
@@ -273,22 +273,22 @@ export default function AddNewCase() {
         </div>
 
         {/* Contact info/Mobile Contact Processing Block */}
-        <div className="border-t border-gray-100 pt-4 space-y-4">
-          <h3 className="text-xs font-bold text-gray-400 uppercase tracking-wider">Contact Communication Details</h3>
+        <div className="border-t border-gray-100 dark:border-gray-700 pt-4 space-y-4">
+          <h3 className="text-xs font-bold text-gray-400 dark:text-gray-400 uppercase tracking-wider">Contact Communication Details</h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Contact Name Node</label>
-              <input type="text" name="contactName" value={formData.contactName} onChange={handleChange} placeholder="Contact Name..." className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50" />
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Contact Name Node</label>
+              <input type="text" name="contactName" value={formData.contactName} onChange={handleChange} placeholder="Contact Name..." className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100" />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-gray-600 mb-1">Email ID</label>
-              <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} placeholder="address@firm.com" className="w-full px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50" />
+              <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Email ID</label>
+              <input type="email" name="contactEmail" value={formData.contactEmail} onChange={handleChange} placeholder="address@firm.com" className="w-full px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100" />
             </div>
           </div>
 
           {/* Dynamic Phone Layout Array */}
           <div className="space-y-2">
-            <label className="block text-xs font-semibold text-gray-600">WhatsApp Contact Numbers</label>
+            <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300">WhatsApp Contact Numbers</label>
             {formData.whatsappNumbers.map((phone, index) => (
               <div key={index} className="flex items-center gap-2">
                 <input
@@ -296,22 +296,22 @@ export default function AddNewCase() {
                   value={phone}
                   onChange={(e) => handleWhatsappChange(index, e.target.value)}
                   placeholder="+91 XXXXX XXXXX"
-                  className="w-full md:w-1/2 px-3 py-2 text-xs border border-gray-200 rounded-lg bg-gray-50/50"
+                  className="w-full md:w-1/2 px-3 py-2 text-xs border border-gray-200 dark:border-gray-700 rounded-lg bg-gray-50/50 dark:bg-gray-700/50 dark:text-gray-100"
                 />
                 {formData.whatsappNumbers.length > 1 && (
-                  <button type="button" onClick={() => removeWhatsappField(index)} className="text-xs font-semibold text-red-500 hover:underline p-1">
+                  <button type="button" onClick={() => removeWhatsappField(index)} className="text-xs font-semibold text-red-500 dark:text-red-400 hover:underline p-1">
                     Remove
                   </button>
                 )}
               </div>
             ))}
-            <button type="button" onClick={addWhatsappField} className="text-xs font-semibold text-purple-700 hover:text-purple-800 flex items-center gap-1 mt-1 transition-colors">
+            <button type="button" onClick={addWhatsappField} className="text-xs font-semibold text-purple-700 dark:text-purple-400 hover:text-purple-800 dark:hover:text-purple-300 flex items-center gap-1 mt-1 transition-colors">
               ➕ Add More WhatsApp Number
             </button>
           </div>
         </div>
 
-        <div className="border-t border-gray-100 pt-4 flex justify-end">
+        <div className="border-t border-gray-100 dark:border-gray-700 pt-4 flex justify-end">
           <button type="submit" disabled={submitting} className="px-6 py-2.5 text-xs font-bold text-white bg-purple-700 rounded-lg hover:bg-purple-800 transition-all disabled:bg-purple-400">
             {submitting ? "Processing..." : "Submit Case"}
           </button>

@@ -65,32 +65,32 @@ export default function MobileDirectory() {
   );
 
   return (
-    <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-6 print:bg-white print:p-0">
+    <div className="p-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen space-y-6 print:bg-white print:p-0">
 
       {/* Head Panel context section */}
-      <div className="border-b border-gray-100 pb-4">
-        <span className="text-xs font-semibold text-gray-400 print:hidden">Directory / Mobile No.</span>
-        <h1 className="text-2xl font-black text-gray-900 mt-1">Mobile No. List</h1>
-        <p className="text-xs text-gray-400 mt-0.5">{displayRows.length} contacts across firm, associates and clients</p>
+      <div className="border-b border-gray-100 dark:border-gray-700 pb-4">
+        <span className="text-xs font-semibold text-gray-400 dark:text-gray-400 print:hidden">Directory / Mobile No.</span>
+        <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">Mobile No. List</h1>
+        <p className="text-xs text-gray-400 dark:text-gray-400 mt-0.5">{displayRows.length} contacts across firm, associates and clients</p>
       </div>
 
       {/* Main Grid Wrapper */}
-      <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
-        <div className="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4 print:hidden">
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4 print:hidden">
           <div className="flex flex-wrap items-center gap-1.5">
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Copy</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Excel</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">PDF</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">CSV</button>
-            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100">Print</button>
+            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">Copy</button>
+            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">Excel</button>
+            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">PDF</button>
+            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">CSV</button>
+            <button onClick={() => window.print()} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700">Print</button>
 
             <div className="relative">
-              <button onClick={() => setShowColVisibility(!showColVisibility)} className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-gray-50 border border-gray-200 rounded-md hover:bg-gray-100 flex items-center gap-1">Column visibility ▾</button>
+              <button onClick={() => setShowColVisibility(!showColVisibility)} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-100 dark:hover:bg-gray-700 flex items-center gap-1">Column visibility ▾</button>
               {showColVisibility && (
-                <div className="absolute left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-40 w-48 space-y-1 text-xs">
+                <div className="absolute left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-2 z-40 w-48 space-y-1 text-xs">
                   {Object.keys(visibleColumns).map(col => (
-                    <label key={col} className="flex items-center space-x-2 p-1 hover:bg-gray-50 rounded cursor-pointer capitalize">
-                      <input type="checkbox" checked={visibleColumns[col]} onChange={() => setVisibleColumns(p => ({ ...p, [col]: !p[col] }))} className="rounded text-purple-600 h-3.5 w-3.5" />
+                    <label key={col} className="flex items-center space-x-2 p-1 hover:bg-gray-50 dark:hover:bg-gray-700 rounded cursor-pointer capitalize">
+                      <input type="checkbox" checked={visibleColumns[col]} onChange={() => setVisibleColumns(p => ({ ...p, [col]: !p[col] }))} className="rounded text-purple-600 dark:text-purple-400 h-3.5 w-3.5" />
                       <span>{col}</span>
                     </label>
                   ))}
@@ -98,14 +98,14 @@ export default function MobileDirectory() {
               )}
             </div>
           </div>
-          <input type="text" placeholder="Search parameters..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="px-3 py-1.5 text-xs bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56" />
+          <input type="text" placeholder="Search parameters..." value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)} className="px-3 py-1.5 text-xs bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56" />
         </div>
 
         {/* Database Content Sheet */}
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs">
             <thead>
-              <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+              <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider text-[10px]">
                 {visibleColumns.name && <th className="p-3 w-1/4">Name</th>}
                 {visibleColumns.role && <th className="p-3 w-40">Role</th>}
                 {visibleColumns.source && <th className="p-3 w-44">Source</th>}
@@ -113,24 +113,24 @@ export default function MobileDirectory() {
                 {visibleColumns.action && <th className="p-3 w-48 text-center print:hidden">Action</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-gray-700">
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
               {loading ? (
-                <tr><td colSpan="5" className="p-8 text-center text-gray-400 font-medium animate-pulse">Streaming records register...</td></tr>
+                <tr><td colSpan="5" className="p-8 text-center text-gray-400 dark:text-gray-400 font-medium animate-pulse">Streaming records register...</td></tr>
               ) : displayRows.length === 0 ? (
-                <tr><td colSpan="5" className="p-8 text-center text-gray-400">No matching contacts cataloged in index.</td></tr>
+                <tr><td colSpan="5" className="p-8 text-center text-gray-400 dark:text-gray-400">No matching contacts cataloged in index.</td></tr>
               ) : (
                 displayRows.map((c) => (
-                  <tr key={c.id} className="hover:bg-gray-50/50 transition-colors">
-                    {visibleColumns.name && <td className="p-3 font-bold text-gray-900">{c.name}</td>}
+                  <tr key={c.id} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors">
+                    {visibleColumns.name && <td className="p-3 font-bold text-gray-900 dark:text-gray-100">{c.name}</td>}
                     {visibleColumns.role && (
                       <td className="p-3">
                         <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          c.source === "Client" ? "bg-purple-50 text-purple-700" : "bg-gray-100 text-gray-700"
+                          c.source === "Client" ? "bg-purple-50 text-purple-700 dark:bg-purple-900/40 dark:text-purple-300" : "bg-gray-100 text-gray-700 dark:bg-gray-700/50 dark:text-gray-300"
                         }`}>{c.role}</span>
                       </td>
                     )}
-                    {visibleColumns.source && <td className="p-3 font-medium text-gray-500">{c.source}</td>}
-                    {visibleColumns.mobile && <td className="p-3 font-mono font-bold text-gray-800 tracking-wide">{c.mobile}</td>}
+                    {visibleColumns.source && <td className="p-3 font-medium text-gray-500 dark:text-gray-400">{c.source}</td>}
+                    {visibleColumns.mobile && <td className="p-3 font-mono font-bold text-gray-800 dark:text-gray-100 tracking-wide">{c.mobile}</td>}
                     {visibleColumns.action && (
                       <td className="p-3 text-center print:hidden">
                         <div className="flex items-center justify-center gap-2">
@@ -138,8 +138,8 @@ export default function MobileDirectory() {
                             onClick={() => handleCopy(c.id, c.mobile)}
                             className={`px-2 py-1 text-[10px] font-bold rounded border transition-all ${
                               copiedId === c.id
-                                ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                                : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100"
+                                ? "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-900/40 dark:text-emerald-300 dark:border-emerald-800"
+                                : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100 dark:bg-gray-700/50 dark:text-gray-300 dark:border-gray-700 dark:hover:bg-gray-700"
                             }`}
                           >
                             {copiedId === c.id ? "✓ Copied" : "📋 Copy"}

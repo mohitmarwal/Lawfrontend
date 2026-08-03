@@ -7,7 +7,7 @@ import { useAdminAccess } from "../hooks/useAdminAccess";
 export default function Checker() {
   const { checking, allowed } = useAdminAccess();
   if (checking) {
-    return <div className="p-6 text-sm text-gray-400 animate-pulse">Checking access…</div>;
+    return <div className="p-6 text-sm text-gray-400 dark:text-gray-400 animate-pulse">Checking access…</div>;
   }
   if (!allowed) {
     return <Navigate to="/dashboard" replace />;
@@ -132,36 +132,36 @@ export default function Checker() {
   };
 
   return (
-    <div className="p-6 bg-[#FBFBFC] min-h-screen space-y-8 print:bg-white print:p-0">
-      <div className="border-b border-gray-100 pb-4">
-        <span className="text-xs font-semibold text-gray-400">Checker</span>
-        <h1 className="text-2xl font-black text-gray-900 mt-1">Checker</h1>
-        <p className="text-xs text-gray-400 mt-0.5">Approve hearing entries submitted by associates</p>
+    <div className="p-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen space-y-8 print:bg-white print:p-0">
+      <div className="border-b border-gray-100 dark:border-gray-700 pb-4">
+        <span className="text-xs font-semibold text-gray-400 dark:text-gray-400">Checker</span>
+        <h1 className="text-2xl font-black text-gray-900 dark:text-gray-100 mt-1">Checker</h1>
+        <p className="text-xs text-gray-400 dark:text-gray-400 mt-0.5">Approve hearing entries submitted by associates</p>
       </div>
 
       {/* Awaiting Approval */}
       <div className="space-y-3">
-        <h2 className="text-sm font-black text-amber-900 tracking-wide uppercase flex items-center gap-2">
+        <h2 className="text-sm font-black text-amber-900 dark:text-amber-300 tracking-wide uppercase flex items-center gap-2">
           ⏳ Awaiting Approval
-          <span className="px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 rounded-md">({pendingEntries.length})</span>
+          <span className="px-1.5 py-0.5 text-[10px] bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 rounded-md">({pendingEntries.length})</span>
         </h2>
 
-        <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
-          <div className="p-3 bg-gray-50/50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
+          <div className="p-3 bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4 print:hidden">
             <div className="flex flex-wrap items-center gap-1">
-              <button onClick={() => handleCopy(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Copy</button>
-              <button onClick={() => handleExport(pendingEntries, "xls", "Awaiting_Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Excel</button>
-              <button onClick={() => handleExport(pendingEntries, "csv", "Awaiting_Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">CSV</button>
-              <button onClick={() => handlePrint(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">PDF</button>
-              <button onClick={() => handlePrint(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Print</button>
+              <button onClick={() => handleCopy(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Copy</button>
+              <button onClick={() => handleExport(pendingEntries, "xls", "Awaiting_Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Excel</button>
+              <button onClick={() => handleExport(pendingEntries, "csv", "Awaiting_Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">CSV</button>
+              <button onClick={() => handlePrint(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">PDF</button>
+              <button onClick={() => handlePrint(pendingEntries, "Awaiting Approval")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Print</button>
 
               <div className="relative">
-                <button onClick={() => setShowPendingCols(!showPendingCols)} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50 flex items-center gap-1">Column visibility ▾</button>
+                <button onClick={() => setShowPendingCols(!showPendingCols)} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-1">Column visibility ▾</button>
                 {showPendingCols && (
-                  <div className="absolute left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50 w-52 space-y-1 text-xs">
+                  <div className="absolute left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-2 z-50 w-52 space-y-1 text-xs">
                     {Object.keys(pendingVisible).map(col => (
-                      <label key={col} className="flex items-center space-x-2 p-1 hover:bg-gray-50 rounded cursor-pointer capitalize">
-                        <input type="checkbox" checked={pendingVisible[col]} onChange={() => setPendingVisible(p => ({ ...p, [col]: !p[col] }))} className="rounded text-purple-600 h-3 w-3" />
+                      <label key={col} className="flex items-center space-x-2 p-1 hover:bg-gray-50 dark:hover:bg-gray-700 rounded cursor-pointer capitalize">
+                        <input type="checkbox" checked={pendingVisible[col]} onChange={() => setPendingVisible(p => ({ ...p, [col]: !p[col] }))} className="rounded text-purple-600 dark:text-purple-400 h-3 w-3" />
                         <span>{col.replace(/([A-Z])/g, ' $1')}</span>
                       </label>
                     ))}
@@ -174,7 +174,7 @@ export default function Checker() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+                <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider text-[10px]">
                   {pendingVisible.case && <th className="p-3">Case</th>}
                   {pendingVisible.hearingDate && <th className="p-3">Hearing Date</th>}
                   {pendingVisible.nextDate && <th className="p-3">Next Date</th>}
@@ -184,20 +184,20 @@ export default function Checker() {
                   {pendingVisible.action && <th className="p-3 text-center print:hidden">Action</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
                 {loading ? (
-                  <tr><td colSpan="7" className="p-8 text-center text-gray-400 animate-pulse">Loading pending entries...</td></tr>
+                  <tr><td colSpan="7" className="p-8 text-center text-gray-400 dark:text-gray-400 animate-pulse">Loading pending entries...</td></tr>
                 ) : pendingEntries.length === 0 ? (
-                  <tr><td colSpan="7" className="p-10 text-center text-gray-400">All caught up — No pending approvals</td></tr>
+                  <tr><td colSpan="7" className="p-10 text-center text-gray-400 dark:text-gray-400">All caught up — No pending approvals</td></tr>
                 ) : (
                   pendingEntries.map((e) => (
-                    <tr key={e.id} className="hover:bg-amber-50/30 transition-colors">
+                    <tr key={e.id} className="hover:bg-amber-50/30 dark:hover:bg-amber-900/10 transition-colors">
                       {pendingVisible.case && <td className="p-3 font-bold">{e.caseNo}</td>}
                       {pendingVisible.hearingDate && <td className="p-3">{e.hearingDate}</td>}
-                      {pendingVisible.nextDate && <td className="p-3 text-purple-900 font-medium">{e.nextDate}</td>}
+                      {pendingVisible.nextDate && <td className="p-3 text-purple-900 dark:text-purple-400 font-medium">{e.nextDate}</td>}
                       {pendingVisible.court && <td className="p-3">{e.court}</td>}
-                      {pendingVisible.summary && <td className="p-3 text-gray-600">{e.summary}</td>}
-                      {pendingVisible.enteredBy && <td className="p-3 text-gray-500">{e.enteredBy}</td>}
+                      {pendingVisible.summary && <td className="p-3 text-gray-600 dark:text-gray-300">{e.summary}</td>}
+                      {pendingVisible.enteredBy && <td className="p-3 text-gray-500 dark:text-gray-400">{e.enteredBy}</td>}
                       {pendingVisible.action && (
                         <td className="p-3 text-center print:hidden">
                           <button
@@ -219,27 +219,27 @@ export default function Checker() {
 
       {/* Recently Approved */}
       <div className="space-y-3">
-        <h2 className="text-sm font-black text-emerald-900 tracking-wide uppercase flex items-center gap-2">
+        <h2 className="text-sm font-black text-emerald-900 dark:text-emerald-300 tracking-wide uppercase flex items-center gap-2">
           ✅ Recently Approved (Last 7 Days)
-          <span className="px-1.5 py-0.5 text-[10px] bg-emerald-100 text-emerald-800 rounded-md">({approvedEntries.length})</span>
+          <span className="px-1.5 py-0.5 text-[10px] bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-300 rounded-md">({approvedEntries.length})</span>
         </h2>
 
-        <div className="bg-white rounded-xl border border-gray-200 shadow-xs overflow-hidden">
-          <div className="p-3 bg-gray-50/50 border-b border-gray-100 flex flex-wrap items-center justify-between gap-4 print:hidden">
+        <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
+          <div className="p-3 bg-gray-50/50 dark:bg-gray-700/50 border-b border-gray-100 dark:border-gray-700 flex flex-wrap items-center justify-between gap-4 print:hidden">
             <div className="flex flex-wrap items-center gap-1">
-              <button onClick={() => handleCopy(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Copy</button>
-              <button onClick={() => handleExport(approvedEntries, "xls", "Recently_Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Excel</button>
-              <button onClick={() => handleExport(approvedEntries, "csv", "Recently_Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">CSV</button>
-              <button onClick={() => handlePrint(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">PDF</button>
-              <button onClick={() => handlePrint(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50">Print</button>
+              <button onClick={() => handleCopy(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Copy</button>
+              <button onClick={() => handleExport(approvedEntries, "xls", "Recently_Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Excel</button>
+              <button onClick={() => handleExport(approvedEntries, "csv", "Recently_Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">CSV</button>
+              <button onClick={() => handlePrint(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">PDF</button>
+              <button onClick={() => handlePrint(approvedEntries, "Recently Approved")} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700">Print</button>
 
               <div className="relative">
-                <button onClick={() => setShowApprovedCols(!showApprovedCols)} className="px-3 py-1 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded hover:bg-gray-50 flex items-center gap-1">Column visibility ▾</button>
+                <button onClick={() => setShowApprovedCols(!showApprovedCols)} className="px-3 py-1 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded hover:bg-gray-50 dark:hover:bg-gray-700 flex items-center gap-1">Column visibility ▾</button>
                 {showApprovedCols && (
-                  <div className="absolute left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg p-2 z-50 w-52 space-y-1 text-xs">
+                  <div className="absolute left-0 mt-1 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-2 z-50 w-52 space-y-1 text-xs">
                     {Object.keys(approvedVisible).map(col => (
-                      <label key={col} className="flex items-center space-x-2 p-1 hover:bg-gray-50 rounded cursor-pointer capitalize">
-                        <input type="checkbox" checked={approvedVisible[col]} onChange={() => setApprovedVisible(p => ({ ...p, [col]: !p[col] }))} className="rounded text-purple-600 h-3 w-3" />
+                      <label key={col} className="flex items-center space-x-2 p-1 hover:bg-gray-50 dark:hover:bg-gray-700 rounded cursor-pointer capitalize">
+                        <input type="checkbox" checked={approvedVisible[col]} onChange={() => setApprovedVisible(p => ({ ...p, [col]: !p[col] }))} className="rounded text-purple-600 dark:text-purple-400 h-3 w-3" />
                         <span>{col.replace(/([A-Z])/g, ' $1')}</span>
                       </label>
                     ))}
@@ -252,7 +252,7 @@ export default function Checker() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px]">
+                <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider text-[10px]">
                   {approvedVisible.case && <th className="p-3">Case</th>}
                   {approvedVisible.hearingDate && <th className="p-3">Hearing Date</th>}
                   {approvedVisible.nextDate && <th className="p-3">Next Date</th>}
@@ -262,21 +262,21 @@ export default function Checker() {
                   {approvedVisible.approvedDate && <th className="p-3">Approved On</th>}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100 text-gray-700">
+              <tbody className="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
                 {approvedEntries.length === 0 ? (
-                  <tr><td colSpan="7" className="p-10 text-center text-gray-400">No approved entries in last 7 days</td></tr>
+                  <tr><td colSpan="7" className="p-10 text-center text-gray-400 dark:text-gray-400">No approved entries in last 7 days</td></tr>
                 ) : (
                   approvedEntries.map((e) => (
-                    <tr key={e.id} className="hover:bg-emerald-50/30 transition-colors">
-                      {approvedVisible.case && <td className="p-3 font-bold text-purple-950">{e.caseNo}</td>}
-                      {approvedVisible.hearingDate && <td className="p-3 text-gray-500">{e.hearingDate}</td>}
-                      {approvedVisible.nextDate && <td className="p-3 text-gray-600 font-medium">{e.nextDate}</td>}
-                      {approvedVisible.court && <td className="p-3 text-gray-600 font-semibold">{e.court}</td>}
-                      {approvedVisible.summary && <td className="p-3 text-gray-600">{e.summary}</td>}
-                      {approvedVisible.enteredBy && <td className="p-3 text-gray-400 font-medium">{e.enteredBy}</td>}
+                    <tr key={e.id} className="hover:bg-emerald-50/30 dark:hover:bg-emerald-900/10 transition-colors">
+                      {approvedVisible.case && <td className="p-3 font-bold text-purple-950 dark:text-purple-400">{e.caseNo}</td>}
+                      {approvedVisible.hearingDate && <td className="p-3 text-gray-500 dark:text-gray-400">{e.hearingDate}</td>}
+                      {approvedVisible.nextDate && <td className="p-3 text-gray-600 dark:text-gray-300 font-medium">{e.nextDate}</td>}
+                      {approvedVisible.court && <td className="p-3 text-gray-600 dark:text-gray-300 font-semibold">{e.court}</td>}
+                      {approvedVisible.summary && <td className="p-3 text-gray-600 dark:text-gray-300">{e.summary}</td>}
+                      {approvedVisible.enteredBy && <td className="p-3 text-gray-400 dark:text-gray-400 font-medium">{e.enteredBy}</td>}
                       {approvedVisible.approvedDate && (
                         <td className="p-3 text-center">
-                          <span className="px-2 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 rounded">
+                          <span className="px-2 py-0.5 text-xs font-bold bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300 rounded">
                             {e.approvedDate}
                           </span>
                         </td>
