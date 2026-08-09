@@ -96,6 +96,7 @@ export default function NewSidebar() {
               <NavLink to="/master-data" className={linkClass}><i className="ti ti-folder" aria-hidden="true"></i>Master data</NavLink>
               <NavLink to="/audit" className={linkClass}><i className="ti ti-history" aria-hidden="true"></i>Audit log</NavLink>
               <NavLink to="/branding" className={linkClass}><i className="ti ti-photo" aria-hidden="true"></i>Branding</NavLink>
+              <NavLink to="/notification-settings" className={linkClass}><i className="ti ti-mail" aria-hidden="true"></i>Notifications Setup</NavLink>
             </>
           )}
         </>

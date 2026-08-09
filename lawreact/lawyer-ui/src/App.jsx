@@ -12,6 +12,7 @@ import ChangePassword from "./pages/ChangePassword";
 import Checker from "./pages/Checker";
 import AuditLog from "./pages/AuditLog";
 import BrandingSettings from "./pages/BrandingSettings";
+import NotificationSettings from "./pages/NotificationSettings";
 
 // --- CASES SUB-PAGES DIRECTORY ---
 import AddNewCase from "./pages/AddNewCase";
@@ -108,6 +109,7 @@ export default function App() {
           <Route path="/mobile-contacts" element={<MobileContacts />} />
           <Route path="/master-data" element={<MasterData />} />
           <Route path="/branding" element={<BrandingSettings />} />
+          <Route path="/notification-settings" element={<NotificationSettings />} />
           <Route path="/change-password" element={<ChangePassword />} />
         </Route>
 

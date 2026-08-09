@@ -2,23 +2,3 @@
 > lawyer-ui@0.0.0 dev
 > vite
 
-
-  VITE v5.4.21  ready in 514 ms
-
-  ➜  Local:   http://localhost:5173/
-  ➜  Network: use --host to expose
-11:23:18 pm [vite] hmr update /src/components/NewSidebar.jsx, /src/index.css
-11:23:23 pm [vite] hmr update /src/components/NewSidebar.jsx, /src/index.css
-11:23:30 pm [vite] hmr update /src/components/NewSidebar.jsx, /src/index.css
-11:23:47 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
-11:23:57 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
-11:24:03 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
-11:24:08 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
-11:24:14 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
-11:24:20 pm [vite] hmr update /src/pages/LandingPage.jsx, /src/index.css
-11:24:53 pm [vite] hmr update /src/pages/Bills.jsx, /src/index.css
-11:24:59 pm [vite] hmr update /src/pages/Bills.jsx, /src/index.css
-11:25:09 pm [vite] hmr update /src/pages/Bills.jsx, /src/index.css
-11:34:11 pm [vite] hmr update /src/App.jsx, /src/index.css
-11:34:22 pm [vite] hmr update /src/App.jsx, /src/index.css
-11:34:32 pm [vite] hmr update /src/components/NewSidebar.jsx, /src/index.css

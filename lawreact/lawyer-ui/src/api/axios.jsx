@@ -35,7 +35,12 @@ axiosInstance.interceptors.request.use(
 axiosInstance.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response && error.response.status === 401) {
+    // A 401 from /auth/login itself just means "wrong password" - that's a
+    // normal login failure the Login page already shows an error for, not
+    // an expired session. Redirecting here would wipe that error off the
+    // screen via a hard reload before the user ever saw why it failed.
+    const isLoginAttempt = error.config?.url?.includes("/auth/login");
+    if (error.response && error.response.status === 401 && !isLoginAttempt) {
       // Clear compromised storage references and redirect if a 401 Unauthorized errors triggers
       localStorage.removeItem("token");
       window.location.href = "/login";
