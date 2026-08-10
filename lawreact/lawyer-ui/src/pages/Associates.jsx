@@ -111,13 +111,18 @@ export default function Associates() {
   const handleSaveAssociate = async (e) => {
     e.preventDefault();
     try {
-      await axiosInstance.post("/api/users", formData);
+      // Only a "client"-role account should carry a client link - sending
+      // a blank one for every other role trips a foreign-key constraint on
+      // the backend (client_id references a client row that doesn't exist).
+      const { client, ...rest } = formData;
+      const payload = formData.role === "client" ? formData : rest;
+      await axiosInstance.post("/api/users", payload);
       setIsModalOpen(false);
       setFormData({ name: "", surname: "", email: "", password: "", phone: "", role: "associate", client: { id: "" } });
       fetchAssociates();
     } catch (err) {
       console.error(err);
-      alert("Failed to save associate.");
+      alert(err.response?.data?.error || err.response?.data?.message || "Failed to save associate.");
     }
   };
 
