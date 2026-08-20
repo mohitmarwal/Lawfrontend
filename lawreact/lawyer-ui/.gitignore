@@ -4,3 +4,12 @@ node_modules
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Local dev log (grows unbounded, never useful in history)
+frontend-dev.log
+
+# Playwright artifacts (regenerated on every run)
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/

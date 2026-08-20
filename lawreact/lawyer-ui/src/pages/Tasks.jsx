@@ -143,14 +143,19 @@ export default function Tasks() {
     }
   };
 
-  const filteredTasks = tasks.filter((t) => {
-    const term = searchTerm.toLowerCase();
-    return (
-      t.task?.toLowerCase().includes(term) ||
-      t.type?.toLowerCase().includes(term) ||
-      t.caseDetails?.caseNumber?.toLowerCase().includes(term)
-    );
-  });
+  const filteredTasks = tasks
+    .filter((t) => {
+      const term = searchTerm.toLowerCase();
+      return (
+        t.task?.toLowerCase().includes(term) ||
+        t.type?.toLowerCase().includes(term) ||
+        t.caseDetails?.caseNumber?.toLowerCase().includes(term)
+      );
+    })
+    // Task.id is a random UUID with no relation to insertion order, so an
+    // unsorted fetch can place a brand-new task anywhere in the result set.
+    // Sorting by createdAt (newest first) guarantees it shows up at the top.
+    .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
   const totalElements = filteredTasks.length;
   const totalPages = Math.max(1, Math.ceil(filteredTasks.length / pageSize));
   const displayRows = filteredTasks.slice(page * pageSize, page * pageSize + pageSize);

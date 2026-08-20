@@ -57,33 +57,31 @@ export default function Associates() {
 
       // Fetch every associate (not just one page) so search and print/PDF
       // operate across the full result set; pagination below is client-side.
-      const [usersRes, casesRes, tasksRes] = await Promise.all([
+      // Pending-case/open-task counts come from a server-side aggregate
+      // (GROUP BY) rather than fetching every case/task row - at a few
+      // hundred rows each, doing that client-side made this page's load
+      // slow enough to time out under concurrent requests.
+      const [usersRes, summaryRes] = await Promise.all([
         axiosInstance.get("/api/users/paged", { params: { page: 0, size: FETCH_ALL_SIZE } }),
-        axiosInstance.get("/api/cases"),
-        axiosInstance.get("/api/tasks"),
+        axiosInstance.get("/api/users/associate-summary"),
       ]);
 
-      const allCases = casesRes.data || [];
-      const allTasks = tasksRes.data || [];
+      const countsByUserId = new Map(
+        (summaryRes.data || []).map((s) => [s.userId, s])
+      );
 
       const filtered = (usersRes.data?.content || [])
         .filter((u) => u.role?.toLowerCase() !== "client")
         .map((u) => {
-          const pendingCases = allCases.filter(
-            (c) => c.assignedUser?.id === u.id && c.status === "Pending"
-          ).length;
-
-          const openTasks = allTasks.filter(
-            (t) => t.assignedTo?.id === u.id && t.status !== "completed"
-          ).length;
+          const counts = countsByUserId.get(u.id);
 
           return {
             id: u.id,
             name: `${u.name} ${u.surname}`,
             designation: u.role,
             email: u.email,
-            pendingCases,
-            openTasks,
+            pendingCases: counts?.pendingCases ?? 0,
+            openTasks: counts?.openTasks ?? 0,
           };
         });
 
