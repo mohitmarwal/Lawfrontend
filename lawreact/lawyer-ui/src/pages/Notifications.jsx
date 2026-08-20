@@ -153,7 +153,7 @@ export default function Notifications() {
     }`;
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen">
+    <div className="p-6 space-y-6 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen">
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
           <h1 className="text-2xl font-bold text-gray-800 dark:text-gray-100">Communication Logs</h1>

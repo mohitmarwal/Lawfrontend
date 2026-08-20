@@ -160,7 +160,7 @@ export default function Associates() {
   };
 
   return (
-    <div className="p-6 max-w-7xl mx-auto space-y-6 print:p-0 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen">
+    <div className="p-6 space-y-6 print:p-0 bg-[#FBFBFC] dark:bg-gray-900 min-h-screen">
       {/* Header */}
       <div className="print:hidden flex items-center justify-between flex-wrap gap-3">
         <div>
