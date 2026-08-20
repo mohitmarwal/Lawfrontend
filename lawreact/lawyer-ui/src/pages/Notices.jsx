@@ -55,6 +55,13 @@ export default function Notices() {
     deliveryStatus: "PENDING",
     suitStatus: "Not Filed",
     clientSide: "Plaintiff",
+    yourClient: "",
+    others: "",
+    description: "",
+    summary: "",
+    contactName: "",
+    whatsappNumber: "",
+    email: "",
     caseDetails: { id: "" }
   });
   const [currentUserId, setCurrentUserId] = useState(null);
@@ -234,6 +241,13 @@ const handleBulkApprove = async () => {
       deliveryStatus: "PENDING",
       suitStatus: "Not Filed",
       clientSide: "Plaintiff",
+      yourClient: "",
+      others: "",
+      description: "",
+      summary: "",
+      contactName: "",
+      whatsappNumber: "",
+      email: "",
       caseDetails: { id: "" }
     });
     setDocumentFile(null);
@@ -365,8 +379,8 @@ const handleBulkApprove = async () => {
                 {visibleColumns.caseNumber && <th className="p-4 text-left">Case Number</th>}
                 {visibleColumns.officeFileNo && <th className="p-4 text-left">Office File No</th>}
                 {visibleColumns.referenceNo && <th className="p-4 text-left">Reference No</th>}
-                {visibleColumns.plaintiff && <th className="p-4 text-left">Plaintiff</th>}
-                {visibleColumns.defendant && <th className="p-4 text-left">Defendant</th>}
+                {visibleColumns.plaintiff && <th className="p-4 text-left">Plaintiff / Appellant / Petitioner / Applicant / Complainant</th>}
+                {visibleColumns.defendant && <th className="p-4 text-left">Defendant / Respondent / Non-Applicant / Accused</th>}
                 {visibleColumns.noticeDate && <th className="p-4 text-left">Notice Date</th>}
                 {visibleColumns.dispatchDate && <th className="p-4 text-left">Dispatch Date</th>}
                 {visibleColumns.courier && <th className="p-4 text-left">Courier</th>}
@@ -454,9 +468,12 @@ const handleBulkApprove = async () => {
               <input value={formData.referenceNo} onChange={e => setFormData({...formData, referenceNo: e.target.value})} placeholder="Reference No *" className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" required />
 
               <select value={formData.clientSide} onChange={e => setFormData({...formData, clientSide: e.target.value})} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100">
-                <option value="Plaintiff">Client Side: Plaintiff</option>
-                <option value="Defendant">Client Side: Defendant</option>
+                <option value="Plaintiff">Client Side: Plaintiff / Appellant / Petitioner / Applicant / Complainant</option>
+                <option value="Defendant">Client Side: Defendant / Respondent / Non-Applicant / Accused</option>
               </select>
+
+              <input value={formData.yourClient} onChange={e => setFormData({...formData, yourClient: e.target.value})} placeholder="Your Client" className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
+              <input value={formData.others} onChange={e => setFormData({...formData, others: e.target.value})} placeholder="Others" className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
 
               <div className="grid grid-cols-2 gap-4">
                 <input type="date" value={formData.noticeDate} onChange={e => setFormData({...formData, noticeDate: e.target.value})} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" required />
@@ -465,6 +482,16 @@ const handleBulkApprove = async () => {
 
               <input value={formData.courierName} onChange={e => setFormData({...formData, courierName: e.target.value})} placeholder="Courier Name" className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
               <input value={formData.trackingNumber} onChange={e => setFormData({...formData, trackingNumber: e.target.value})} placeholder="Tracking Number" className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
+
+              <div className="border-t border-gray-100 dark:border-gray-700 pt-4 space-y-4">
+                <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 uppercase">Contact</p>
+                <input value={formData.contactName} onChange={e => setFormData({...formData, contactName: e.target.value})} placeholder="Name" className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
+                <input value={formData.whatsappNumber} onChange={e => setFormData({...formData, whatsappNumber: e.target.value})} placeholder="WhatsApp Number" className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
+                <input type="email" value={formData.email} onChange={e => setFormData({...formData, email: e.target.value})} placeholder="Email ID" className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
+              </div>
+
+              <textarea value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} placeholder="Notice Description" rows={3} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
+              <textarea value={formData.summary} onChange={e => setFormData({...formData, summary: e.target.value})} placeholder="Summary" rows={2} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100" />
 
               <select value={formData.deliveryStatus} onChange={e => setFormData({...formData, deliveryStatus: e.target.value})} className="w-full p-3 border border-gray-300 bg-white text-gray-900 rounded-xl dark:bg-gray-800 dark:border-gray-600 dark:text-gray-100">
                 <option value="PENDING">Pending</option>

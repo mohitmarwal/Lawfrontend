@@ -12,8 +12,7 @@ export default function Courts() {
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
-  const [totalPages, setTotalPages] = useState(0);
-  const [totalElements, setTotalElements] = useState(0);
+  const [searchTerm, setSearchTerm] = useState("");
 
   // Form State
   const [formData, setFormData] = useState({
@@ -30,15 +29,16 @@ export default function Courts() {
 
   useEffect(() => {
     fetchCourts();
-  }, [page, pageSize]);
+  }, []);
 
   const fetchCourts = async () => {
     try {
       setLoading(true);
-      const response = await axiosInstance.get("/api/courts/paged", { params: { page, size: pageSize } });
+      // Courts are a small reference list - fetch everything once so search
+      // and alphabetical sort below can work across the whole list, not
+      // just whatever the server put on the current page.
+      const response = await axiosInstance.get("/api/courts/paged", { params: { page: 0, size: 2000 } });
       setCourts(response.data?.content || []);
-      setTotalPages(response.data?.totalPages || 0);
-      setTotalElements(response.data?.totalElements || 0);
     } catch (err) {
       console.error("Using localized judicial records fallback:", err);
       // Fallback matrix to keep UI active without backend connections running
@@ -51,6 +51,16 @@ export default function Courts() {
       setLoading(false);
     }
   };
+
+  const filteredCourts = courts
+    .filter((c) =>
+      c.name?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      c.location?.toLowerCase().includes(searchTerm.toLowerCase())
+    )
+    .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  const totalElements = filteredCourts.length;
+  const totalPages = Math.max(1, Math.ceil(filteredCourts.length / pageSize));
+  const displayRows = filteredCourts.slice(page * pageSize, page * pageSize + pageSize);
 
   const handleInputChange = (e) => {
     const { name, value } = e.target;
@@ -89,9 +99,10 @@ export default function Courts() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to completely deregister this judicial forum?")) return;
+    if (!window.confirm("Are you sure you want to completely delete this judicial forum?")) return;
     try {
       await axiosInstance.delete(`/api/courts/${id}`);
+      setShowModal(false);
       fetchCourts();
     } catch (err) {
       console.error("Failed to delete court:", err);
@@ -112,12 +123,21 @@ export default function Courts() {
           onClick={openAddModal}
           className="px-4 py-2 text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 rounded-lg shadow-xs transition-all self-start sm:self-center"
         >
-          + Register New Court
+          + Add New Court
         </button>
       </div>
 
       {/* Main Database Grid View */}
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-xs overflow-hidden">
+        <div className="p-4 border-b border-gray-100 dark:border-gray-700">
+          <input
+            type="text"
+            placeholder="Search courts by name or location..."
+            value={searchTerm}
+            onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
+            className="w-full max-w-sm px-3 py-2 text-xs bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-600 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500"
+          />
+        </div>
         {loading ? (
           <div className="p-12 text-center text-gray-400 dark:text-gray-400 font-medium animate-pulse text-xs">
             Querying active judicial records from master node...
@@ -126,7 +146,7 @@ export default function Courts() {
           <>
             <DataTable
               columns={columns}
-              data={courts}
+              data={displayRows}
               onAction={(row) => openEditModal(row)}
             />
             <Pagination
@@ -210,7 +230,7 @@ export default function Courts() {
                     onClick={() => handleDelete(editingCourt.id)}
                     className="text-xs font-bold text-rose-600 hover:text-rose-700 hover:underline bg-rose-50 dark:bg-rose-900/40 dark:text-rose-300 px-2.5 py-1.5 rounded-lg border border-rose-100 dark:border-rose-800"
                   >
-                    Deregister
+                    Delete
                   </button>
                 ) : <div />}
 
@@ -226,7 +246,7 @@ export default function Courts() {
                     type="submit"
                     className="px-4 py-2 text-xs font-bold text-white bg-purple-700 hover:bg-purple-800 rounded-lg shadow-xs"
                   >
-                    {editingCourt ? "Apply Edits" : "Commit Record"}
+                    {editingCourt ? "Apply Edits" : "Submit"}
                   </button>
                 </div>
               </div>

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import axiosInstance from "../api/axios";
+import { printTable } from "../utils/printTable";
 
 // Cards that map to an existing page in the app: clicking "More info" just
 // navigates there (Cases page also gets which tab to preselect).
@@ -18,23 +19,38 @@ const CARD_DESTINATIONS = {
 const CARD_TABLES = {
   dates: {
     title: "Cases With a Scheduled Hearing Date",
-    columns: ["Case No.", "Parties", "Next Date", "Court"],
+    columns: ["Reg. Case No.", "Office File No.", "Parties", "Previous Date", "Next Date", "Court"],
+    rowType: "case",
     fetch: async () => {
       const res = await axiosInstance.get("/api/cases/paged", { params: { page: 0, size: 2000 } });
       return (res.data?.content || [])
         .filter((c) => c.nextDate)
-        .map((c) => ({ id: c.id, cells: [c.caseNumber || "-", `${c.plaintiff || ""} vs ${c.defendant || ""}`, c.nextDate, c.court?.name || "-"] }));
+        .map((c) => ({
+          id: c.id,
+          raw: c,
+          cells: [c.caseNumber || "-", c.officeFileNumber || "-", `${c.plaintiff || ""} vs ${c.defendant || ""}`, c.previousDate || "-", c.nextDate, c.court?.name || "-"],
+        }));
     },
   },
   approvals: {
     title: "Hearing Entries Awaiting Approval",
-    columns: ["Case No.", "Hearing Date", "Next Date", "Summary"],
+    columns: ["Reg. Case No.", "Associate", "Parties Name", "Hearing Date", "Next Date", "Hearing Summary"],
     approveEndpoint: (id) => `/api/hearing-dates/${id}/approve`,
     fetch: async () => {
       const res = await axiosInstance.get("/api/hearing-dates");
       return (res.data || [])
         .filter((h) => !h.approved)
-        .map((h) => ({ id: h.id, cells: [h.caseDetails?.caseNumber || "-", h.hearingDate || "-", h.nextDate || "-", h.summary || "-"] }));
+        .map((h) => ({
+          id: h.id,
+          cells: [
+            h.caseDetails?.caseNumber || "-",
+            h.caseDetails?.assignedUser ? `${h.caseDetails.assignedUser.name || ""} ${h.caseDetails.assignedUser.surname || ""}`.trim() : "-",
+            h.caseDetails ? `${h.caseDetails.plaintiff || ""} vs ${h.caseDetails.defendant || ""}` : "-",
+            h.hearingDate || "-",
+            h.nextDate || "-",
+            h.summary || "-",
+          ],
+        }));
     },
   },
   noticeApprovals: {
@@ -50,7 +66,8 @@ const CARD_TABLES = {
   },
   limitation: {
     title: "Cases With Limitation Beginning Within 30 Days",
-    columns: ["Case No.", "Parties", "Limitation Date"],
+    columns: ["Reg. Case No.", "Office File No.", "Parties", "Limitation Date", "Delivery Start Date", "Delivery End Date"],
+    rowType: "case",
     fetch: async () => {
       const res = await axiosInstance.get("/api/cases/paged", { params: { page: 0, size: 2000 } });
       const today = new Date(); today.setHours(0, 0, 0, 0);
@@ -61,7 +78,11 @@ const CARD_TABLES = {
           const d = new Date(c.limitationDate);
           return d >= today && d <= in30Days;
         })
-        .map((c) => ({ id: c.id, cells: [c.caseNumber || "-", `${c.plaintiff || ""} vs ${c.defendant || ""}`, c.limitationDate] }));
+        .map((c) => ({
+          id: c.id,
+          raw: c,
+          cells: [c.caseNumber || "-", c.officeFileNumber || "-", `${c.plaintiff || ""} vs ${c.defendant || ""}`, c.limitationDate, c.deliveryStartDate || "-", c.deliveryEndDate || "-"],
+        }));
     },
   },
   filed: {
@@ -99,6 +120,9 @@ export default function Dashboard() {
   const [modalLoading, setModalLoading] = useState(false);
   const [modalSelectedIds, setModalSelectedIds] = useState([]);
   const [modalApproving, setModalApproving] = useState(false);
+  const [modalSearchTerm, setModalSearchTerm] = useState("");
+  const [upcomingHearings, setUpcomingHearings] = useState([]);
+  const [noticeApprovalRows, setNoticeApprovalRows] = useState([]);
   const [isEditMode, setIsEditMode] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [saving, setSaving] = useState(false);
@@ -109,11 +133,20 @@ export default function Dashboard() {
       setError("");
 
       const todayStr = new Date().toISOString().split('T')[0];
+      const in7Days = new Date(); in7Days.setDate(in7Days.getDate() + 7);
+      const tomorrow = new Date(); tomorrow.setDate(tomorrow.getDate() + 1);
+      const tomorrowStr = tomorrow.toISOString().split('T')[0];
+      const in7DaysStr = in7Days.toISOString().split('T')[0];
 
-      const [summaryRes, hearingsRes] = await Promise.all([
+      const [summaryRes, hearingsRes, upcomingRes, noticeApprovalsRes] = await Promise.all([
         axiosInstance.get("/api/dashboard/summary"),
-        axiosInstance.get(`/api/cases/next-date-range?start=${todayStr}&end=${todayStr}`).catch(() => ({ data: [] }))
+        axiosInstance.get(`/api/cases/next-date-range?start=${todayStr}&end=${todayStr}`).catch(() => ({ data: [] })),
+        axiosInstance.get(`/api/cases/next-date-range?start=${tomorrowStr}&end=${in7DaysStr}`).catch(() => ({ data: [] })),
+        CARD_TABLES.noticeApprovals.fetch().catch(() => []),
       ]);
+
+      setUpcomingHearings(upcomingRes.data || []);
+      setNoticeApprovalRows(noticeApprovalsRes || []);
 
       if (summaryRes.data) {
         const data = summaryRes.data;
@@ -198,6 +231,7 @@ export default function Dashboard() {
     setModalType(type);
     setModalRows([]);
     setModalSelectedIds([]);
+    setModalSearchTerm("");
     setModalLoading(true);
     try {
       const table = CARD_TABLES[type];
@@ -240,6 +274,71 @@ export default function Dashboard() {
       alert("Failed to approve some entries.");
     } finally {
       setModalApproving(false);
+    }
+  };
+
+  const filteredModalRows = modalRows.filter((row) =>
+    modalSearchTerm === "" ||
+    row.cells.some((cell) => String(cell ?? "").toLowerCase().includes(modalSearchTerm.toLowerCase()))
+  );
+
+  const handleModalCopy = () => {
+    const table = CARD_TABLES[modalType];
+    const text = [table.columns.join("\t"), ...filteredModalRows.map((r) => r.cells.join("\t"))].join("\n");
+    navigator.clipboard.writeText(text);
+    alert("Copied!");
+  };
+
+  const handleModalExport = (type) => {
+    const table = CARD_TABLES[modalType];
+    const delimiter = type === "csv" ? "," : "\t";
+    const content = [
+      table.columns.join(delimiter),
+      ...filteredModalRows.map((r) => r.cells.map((c) => `"${c ?? ""}"`).join(delimiter)),
+    ].join("\n");
+    const blob = new Blob([content], { type: "text/plain;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `${table.title}.${type === "csv" ? "csv" : "xls"}`;
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleModalPrint = () => {
+    const table = CARD_TABLES[modalType];
+    printTable({
+      title: table.title,
+      subtitle: `${filteredModalRows.length} record(s)`,
+      headers: table.columns,
+      rows: filteredModalRows.map((r) => r.cells),
+    });
+  };
+
+  const handleReminder = async (row) => {
+    const recipient = window.prompt("Send a WhatsApp reminder to (phone number):");
+    if (!recipient) return;
+    try {
+      await axiosInstance.post("/api/notifications/send", {
+        caseDetails: { id: row.id },
+        channel: "whatsapp",
+        recipient,
+        message: `Reminder: case ${row.raw?.caseNumber || ""} has an upcoming date/limitation deadline.`,
+      });
+      alert("Reminder sent.");
+    } catch (err) {
+      alert("Failed to send reminder.");
+    }
+  };
+
+  const handleDeleteCase = async (row) => {
+    if (!window.confirm(`Delete case ${row.raw?.caseNumber || row.id}? This cannot be undone.`)) return;
+    try {
+      await axiosInstance.delete(`/api/cases/${row.id}`);
+      setModalRows((prev) => prev.filter((r) => r.id !== row.id));
+      fetchDashboardData();
+    } catch (err) {
+      alert("Failed to delete case.");
     }
   };
 
@@ -343,7 +442,7 @@ export default function Dashboard() {
       <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-3xs overflow-hidden mt-6">
         <div className="p-4 border-b border-gray-100 dark:border-gray-700 flex flex-wrap justify-between items-center gap-4">
           <div>
-            <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">Today's Hearings</h3>
+            <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">Recent Hearing</h3>
             <p className="text-[11px] text-gray-400 dark:text-gray-400 mt-0.5">{filteredHearings.length} matter(s) listed for today</p>
           </div>
 
@@ -425,18 +524,114 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Upcoming Schedule - hearings in the next 7 days, distinct from
+          today's (see Recent Hearing above). */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-3xs overflow-hidden mt-6">
+        <div className="p-4 border-b border-gray-100 dark:border-gray-700">
+          <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">Upcoming Schedule</h3>
+          <p className="text-[11px] text-gray-400 dark:text-gray-400 mt-0.5">{upcomingHearings.length} matter(s) scheduled in the next 7 days</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-gray-50/70 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-400 font-semibold">
+                <th className="p-3 w-12">#</th>
+                <th className="p-3">Reg. Case No.</th>
+                <th className="p-3">Parties Name</th>
+                <th className="p-3">Next Date</th>
+                <th className="p-3">Court</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
+              {upcomingHearings.length === 0 ? (
+                <tr>
+                  <td colSpan="5" className="p-8 text-center text-gray-400 dark:text-gray-400 font-medium bg-gray-50/30 dark:bg-gray-700/20">
+                    No hearings scheduled in the next 7 days.
+                  </td>
+                </tr>
+              ) : (
+                upcomingHearings.map((row, idx) => (
+                  <tr key={row.id || idx} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors">
+                    <td className="p-3 text-gray-400 dark:text-gray-400 font-medium">{idx + 1}</td>
+                    <td className="p-3 font-bold text-gray-900 dark:text-gray-100">{row.caseNumber || "N/A"}</td>
+                    <td className="p-3 font-medium text-gray-900 dark:text-gray-100">{row.plaintiff} <span className="text-gray-400 dark:text-gray-400 font-normal">vs</span> {row.defendant}</td>
+                    <td className="p-3 font-semibold text-gray-800 dark:text-gray-100">{row.nextDate}</td>
+                    <td className="p-3 text-gray-500 dark:text-gray-400">{row.courtId || row.court?.name || "-"}</td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Notice Approval - always-visible, unlike the "Notice Pending
+          Approvals" metric card above which only shows a count/modal. */}
+      <div className="bg-white dark:bg-gray-800 rounded-xl border border-gray-200 dark:border-gray-700 shadow-3xs overflow-hidden mt-6">
+        <div className="p-4 border-b border-gray-100 dark:border-gray-700">
+          <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">Notice Approval</h3>
+          <p className="text-[11px] text-gray-400 dark:text-gray-400 mt-0.5">{noticeApprovalRows.length} notice(s) awaiting approval</p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-gray-50/70 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700 text-gray-400 dark:text-gray-400 font-semibold">
+                <th className="p-3">Reference No.</th>
+                <th className="p-3">Office File No.</th>
+                <th className="p-3">Case</th>
+                <th className="p-3">Notice Date</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
+              {noticeApprovalRows.length === 0 ? (
+                <tr>
+                  <td colSpan="4" className="p-8 text-center text-gray-400 dark:text-gray-400 font-medium bg-gray-50/30 dark:bg-gray-700/20">
+                    No notices awaiting approval.
+                  </td>
+                </tr>
+              ) : (
+                noticeApprovalRows.map((row, idx) => (
+                  <tr key={row.id || idx} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50 transition-colors">
+                    {row.cells.map((cell, cellIdx) => (
+                      <td key={cellIdx} className="p-3">{cell}</td>
+                    ))}
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
       {/* Card Modal */}
       {modalType && (() => {
         const table = CARD_TABLES[modalType];
         const canApprove = !!table?.approveEndpoint;
-        const columnCount = (table?.columns || []).length + (canApprove ? 1 : 0) || 1;
-        const allModalSelected = canApprove && modalRows.length > 0 && modalRows.every((r) => modalSelectedIds.includes(r.id));
+        const hasActions = table?.rowType === "case";
+        const columnCount = (table?.columns || []).length + (canApprove ? 1 : 0) + (hasActions ? 1 : 0) || 1;
+        const allModalSelected = canApprove && filteredModalRows.length > 0 && filteredModalRows.every((r) => modalSelectedIds.includes(r.id));
         return (
         <div className="fixed inset-0 bg-black/70 flex items-center justify-center z-50 p-4">
-          <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-3xl max-h-[85vh] overflow-auto">
+          <div className="bg-white dark:bg-gray-800 rounded-2xl w-full max-w-5xl max-h-[85vh] overflow-auto">
             <div className="p-6 border-b dark:border-gray-700 flex items-center justify-between">
               <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">{table?.title || "More Information"}</h2>
               <button onClick={closeCardModal} className="text-2xl text-gray-400 hover:text-gray-600 dark:text-gray-400 dark:hover:text-gray-200">✕</button>
+            </div>
+
+            <div className="mx-6 mt-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex flex-wrap gap-1.5">
+                <button onClick={handleModalCopy} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">Copy</button>
+                <button onClick={() => handleModalExport("csv")} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">CSV</button>
+                <button onClick={() => handleModalExport("xls")} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">Excel</button>
+                <button onClick={handleModalPrint} className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700">Print / PDF</button>
+              </div>
+              <input
+                type="text"
+                placeholder="Search..."
+                value={modalSearchTerm}
+                onChange={(e) => setModalSearchTerm(e.target.value)}
+                className="px-3 py-1.5 text-xs bg-gray-50 dark:bg-gray-700/50 border border-gray-200 dark:border-gray-700 dark:text-gray-100 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 w-56"
+              />
             </div>
 
             {canApprove && modalSelectedIds.length > 0 && (
@@ -452,7 +647,7 @@ export default function Dashboard() {
               </div>
             )}
 
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto mt-4">
               <table className="w-full text-left border-collapse text-xs">
                 <thead>
                   <tr className="bg-gray-50 dark:bg-gray-700/50 border-b border-gray-200 dark:border-gray-700 text-gray-500 dark:text-gray-400 font-bold uppercase tracking-wider text-[10px]">
@@ -464,6 +659,7 @@ export default function Dashboard() {
                     {(table?.columns || []).map((col) => (
                       <th key={col} className="p-3">{col}</th>
                     ))}
+                    {hasActions && <th className="p-3 w-32">Action</th>}
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-gray-100 dark:divide-gray-700 text-gray-700 dark:text-gray-300">
@@ -473,14 +669,14 @@ export default function Dashboard() {
                         Loading records...
                       </td>
                     </tr>
-                  ) : modalRows.length === 0 ? (
+                  ) : filteredModalRows.length === 0 ? (
                     <tr>
                       <td colSpan={columnCount} className="p-8 text-center text-gray-400 dark:text-gray-400">
                         No records found.
                       </td>
                     </tr>
                   ) : (
-                    modalRows.map((row, idx) => (
+                    filteredModalRows.map((row, idx) => (
                       <tr key={row.id || idx} className="hover:bg-gray-50/50 dark:hover:bg-gray-700/50">
                         {canApprove && (
                           <td className="p-3">
@@ -495,6 +691,21 @@ export default function Dashboard() {
                         {row.cells.map((cell, cellIdx) => (
                           <td key={cellIdx} className="p-3">{cell}</td>
                         ))}
+                        {hasActions && (
+                          <td className="p-3">
+                            <div className="flex items-center gap-1.5">
+                              <button onClick={() => { closeCardModal(); openHearingDetails({ ...row.raw, courtId: row.raw.court?.name }); }} className="p-1 text-blue-600 hover:bg-blue-50 dark:text-blue-400 dark:hover:bg-blue-900/40 rounded" title="View">👁️</button>
+                              <button onClick={() => { closeCardModal(); openHearingEdit({ ...row.raw, courtId: row.raw.court?.name }); }} className="p-1 text-amber-600 hover:bg-amber-50 dark:text-amber-400 dark:hover:bg-amber-900/40 rounded" title="Edit">✏️</button>
+                              {modalType === "limitation" && (
+                                <>
+                                  <button onClick={() => handleReminder(row)} className="p-1 text-purple-600 hover:bg-purple-50 dark:text-purple-400 dark:hover:bg-purple-900/40 rounded" title="Reminder">🔔</button>
+                                  <button onClick={() => navigate("/notices/hub")} className="p-1 text-gray-600 hover:bg-gray-100 dark:text-gray-400 dark:hover:bg-gray-700 rounded" title="Notice View">📄</button>
+                                  <button onClick={() => handleDeleteCase(row)} className="p-1 text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-900/40 rounded" title="Delete">🗑️</button>
+                                </>
+                              )}
+                            </div>
+                          </td>
+                        )}
                       </tr>
                     ))
                   )}

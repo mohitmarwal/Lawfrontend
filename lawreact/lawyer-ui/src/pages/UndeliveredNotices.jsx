@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from "react";
 import axiosInstance from "../api/axios";
+import NoticeDetailModal from "../components/NoticeDetailModal";
 
 export default function UndeliveredNotices() {
   const [notices, setNotices] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [loading, setLoading] = useState(false);
+  const [selectedNotice, setSelectedNotice] = useState(null);
 
   useEffect(() => {
     fetchUndeliveredNotices();
@@ -15,21 +17,22 @@ export default function UndeliveredNotices() {
       setLoading(true);
       const response = await axiosInstance.get("/api/notices");
       const data = response.data || [];
-      setNotices(data.filter(n => n.delivery === "Undelivered"));
+      // deliveryStatus (not "delivery") is the real API field, and its
+      // values are uppercase - this filter previously never matched real
+      // data, only the page's own hardcoded fallback rows.
+      setNotices(data.filter((n) => (n.deliveryStatus || "").toUpperCase() !== "DELIVERED"));
     } catch (err) {
       console.error("Connection drop:", err);
-      setNotices([
-        { id: 2, officeFileNo: "2002", referenceNo: "SS/NOT/2025/039", plaintiff: "Anita Kale", defendant: "Ramesh Patil", noticeDate: "2025-04-18", dispatchDate: "2025-04-19", courierName: "India Post Speed Post", trackingNo: "EM123456789IN", delivery: "Undelivered", suitStatus: "Not Filed" }
-      ]);
+      setNotices([]);
     } finally {
       setLoading(false);
     }
   };
 
-  const displayRows = notices.filter(n =>
+  const displayRows = notices.filter((n) =>
     n.referenceNo?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    n.plaintiff?.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    n.defendant?.toLowerCase().includes(searchTerm.toLowerCase())
+    n.caseDetails?.plaintiff?.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    n.caseDetails?.defendant?.toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   return (
@@ -54,8 +57,8 @@ export default function UndeliveredNotices() {
               <tr className="bg-gray-50 border-b border-gray-200 text-gray-500 font-bold uppercase tracking-wider text-[10px] dark:bg-gray-700/50 dark:border-gray-700 dark:text-gray-400">
                 <th className="p-3 w-24">Office File No.</th>
                 <th className="p-3">Reference No.</th>
-                <th className="p-3 w-1/5">Plaintiff / Appellant</th>
-                <th className="p-3 w-1/5">Defendant / Respondent</th>
+                <th className="p-3 w-1/5">Plaintiff / Appellant / Petitioner / Applicant / Complainant</th>
+                <th className="p-3 w-1/5">Defendant / Respondent / Non-Applicant / Accused</th>
                 <th className="p-3">Notice Date</th>
                 <th className="p-3">Dispatch Date</th>
                 <th className="p-3">Courier & Tracking</th>
@@ -74,14 +77,16 @@ export default function UndeliveredNotices() {
                   <tr key={n.id} className="hover:bg-rose-50/10 transition-colors dark:hover:bg-rose-900/10">
                     <td className="p-3 font-semibold text-gray-500 dark:text-gray-400">{n.officeFileNo}</td>
                     <td className="p-3 font-bold text-gray-900 dark:text-gray-100">{n.referenceNo}</td>
-                    <td className="p-3 font-medium text-gray-600 dark:text-gray-300">{n.plaintiff}</td>
-                    <td className="p-3 font-medium text-gray-600 dark:text-gray-300">{n.defendant}</td>
+                    <td className="p-3 font-medium text-gray-600 dark:text-gray-300">{n.caseDetails?.plaintiff || "-"}</td>
+                    <td className="p-3 font-medium text-gray-600 dark:text-gray-300">{n.caseDetails?.defendant || "-"}</td>
                     <td className="p-3 text-gray-500 dark:text-gray-400">{n.noticeDate}</td>
                     <td className="p-3 text-gray-500 dark:text-gray-400">{n.dispatchDate}</td>
-                    <td className="p-3 text-[11px] font-medium text-gray-600 dark:text-gray-300">{n.courierName} <span className="text-gray-400 font-mono text-[10px]">({n.trackingNo})</span></td>
-                    <td className="p-3"><span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-900/40 dark:text-rose-300 dark:border-rose-800">Undelivered</span></td>
+                    <td className="p-3 text-[11px] font-medium text-gray-600 dark:text-gray-300">{n.courierName} <span className="text-gray-400 font-mono text-[10px]">({n.trackingNumber})</span></td>
+                    <td className="p-3"><span className="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-900/40 dark:text-rose-300 dark:border-rose-800">{n.deliveryStatus || "PENDING"}</span></td>
                     <td className="p-3"><span className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${n.suitStatus === "Filed" ? "bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300" : "bg-gray-100 text-gray-600 dark:bg-gray-700 dark:text-gray-300"}`}>{n.suitStatus}</span></td>
-                    <td className="p-3 text-center print:hidden"><button className="text-purple-700 hover:underline font-bold dark:text-purple-400">View Profile</button></td>
+                    <td className="p-3 text-center print:hidden">
+                      <button onClick={() => setSelectedNotice(n)} className="text-purple-700 hover:underline font-bold dark:text-purple-400">View Profile</button>
+                    </td>
                   </tr>
                 ))
               )}
@@ -89,6 +94,14 @@ export default function UndeliveredNotices() {
           </table>
         </div>
       </div>
+
+      {selectedNotice && (
+        <NoticeDetailModal
+          notice={selectedNotice}
+          onClose={() => setSelectedNotice(null)}
+          onUpdated={(updated) => { setSelectedNotice(updated); fetchUndeliveredNotices(); }}
+        />
+      )}
     </div>
   );
 }

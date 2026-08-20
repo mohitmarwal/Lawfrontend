@@ -20,8 +20,17 @@ export default function Tasks() {
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
-  const [totalPages, setTotalPages] = useState(0);
-  const [totalElements, setTotalElements] = useState(0);
+  const [searchTerm, setSearchTerm] = useState("");
+  const [caseSearchTerm, setCaseSearchTerm] = useState("");
+  const [showColVisibility, setShowColVisibility] = useState(false);
+  const [visibleColumns, setVisibleColumns] = useState({
+    caseNumber: true,
+    task: true,
+    type: true,
+    priority: true,
+    status: true,
+    dueDate: true,
+  });
 
   const emptyFormData = {
     task: "",
@@ -36,13 +45,14 @@ export default function Tasks() {
 
   const [formData, setFormData] = useState(emptyFormData);
 
-  const columns = [
-    { header: "Case Number", accessor: "caseNumber", render: (row) => row.caseDetails?.caseNumber || "-" },
-    { header: "Task Assignment", accessor: "task" },
-    { header: "Type", accessor: "type" },
+  const allColumns = [
+    { header: "Case Number", accessor: "caseNumber", key: "caseNumber", render: (row) => row.caseDetails?.caseNumber || "-" },
+    { header: "Task Assignment", accessor: "task", key: "task" },
+    { header: "Type", accessor: "type", key: "type" },
     {
       header: "Priority",
       accessor: "priority",
+      key: "priority",
       render: (row) => (
         <span
           className={`px-2 py-0.5 rounded text-xs font-bold ${
@@ -55,8 +65,12 @@ export default function Tasks() {
         </span>
       ),
     },
-    { header: "Status", accessor: "status" },
-    { header: "Due Date", accessor: "dueDate" },
+    { header: "Status", accessor: "status", key: "status" },
+    { header: "Due Date", accessor: "dueDate", key: "dueDate" },
+  ];
+
+  const columns = [
+    ...allColumns.filter((c) => visibleColumns[c.key]),
     {
       header: "Actions",
       accessor: "actions",
@@ -80,7 +94,7 @@ export default function Tasks() {
     fetchTasks();
     fetchUsers();
     fetchCases();
-  }, [page, pageSize]);
+  }, []);
 
   // Plain associates can only ever be assigned to themselves (backend
   // enforces this too); lock the field to their own id as soon as it's
@@ -91,14 +105,18 @@ export default function Tasks() {
     }
   }, [isAdminUser, isSeniorAssociate, currentUser]);
 
+  // Fetch every task (not just one page) so search/filter operate across
+  // the full result set and pagination is client-side below - this also
+  // fixes a newly created task not showing up: refetching just the current
+  // server page with no explicit sort doesn't guarantee a brand-new row
+  // lands on it, but resetting to page 0 over the full fetched set always
+  // surfaces it.
   const fetchTasks = async () => {
     try {
       setLoading(true);
       setError("");
-      const response = await axiosInstance.get("/api/tasks/paged", { params: { page, size: pageSize } });
+      const response = await axiosInstance.get("/api/tasks/paged", { params: { page: 0, size: 2000 } });
       setTasks(response.data?.content || []);
-      setTotalPages(response.data?.totalPages || 0);
-      setTotalElements(response.data?.totalElements || 0);
     } catch (err) {
       console.error("Error loading tasks:", err);
       setError("Unable to load tasks.");
@@ -125,6 +143,25 @@ export default function Tasks() {
     }
   };
 
+  const filteredTasks = tasks.filter((t) => {
+    const term = searchTerm.toLowerCase();
+    return (
+      t.task?.toLowerCase().includes(term) ||
+      t.type?.toLowerCase().includes(term) ||
+      t.caseDetails?.caseNumber?.toLowerCase().includes(term)
+    );
+  });
+  const totalElements = filteredTasks.length;
+  const totalPages = Math.max(1, Math.ceil(filteredTasks.length / pageSize));
+  const displayRows = filteredTasks.slice(page * pageSize, page * pageSize + pageSize);
+
+  const filteredCases = cases.filter((c) =>
+    (c.caseNumber || "").toLowerCase().includes(caseSearchTerm.toLowerCase()) ||
+    (c.plaintiff || "").toLowerCase().includes(caseSearchTerm.toLowerCase())
+  );
+
+  const todayIso = new Date().toISOString().split("T")[0];
+
   const handleSaveTask = async (e) => {
     e.preventDefault();
     if (viewMode) return;
@@ -133,6 +170,7 @@ export default function Tasks() {
         await axiosInstance.put(`/api/tasks/${editingTaskId}`, formData);
       } else {
         await axiosInstance.post("/api/tasks", formData);
+        setPage(0);
       }
       closeModal();
       fetchTasks();
@@ -228,13 +266,45 @@ export default function Tasks() {
 
       {error && <div className="text-xs text-red-600 font-semibold">{error}</div>}
 
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <input
+          type="text"
+          placeholder="Search tasks by name, type, or case number..."
+          value={searchTerm}
+          onChange={(e) => { setSearchTerm(e.target.value); setPage(0); }}
+          className="w-full max-w-sm px-3 py-2 text-xs bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg focus:outline-none focus:ring-1 focus:ring-purple-500 dark:text-gray-100"
+        />
+        <div className="relative">
+          <button
+            onClick={() => setShowColVisibility((v) => !v)}
+            className="px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-md hover:bg-gray-50 dark:hover:bg-gray-700"
+          >
+            Column visibility ▾
+          </button>
+          {showColVisibility && (
+            <div className="absolute right-0 mt-1 z-10 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg p-2 space-y-1 w-44">
+              {allColumns.map((c) => (
+                <label key={c.key} className="flex items-center gap-2 text-xs text-gray-700 dark:text-gray-300 px-1 py-0.5">
+                  <input
+                    type="checkbox"
+                    checked={visibleColumns[c.key]}
+                    onChange={() => setVisibleColumns((prev) => ({ ...prev, [c.key]: !prev[c.key] }))}
+                  />
+                  {c.header}
+                </label>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
       {loading ? (
         <div className="p-8 text-center text-gray-400 dark:text-gray-400 text-sm animate-pulse">
           Loading tasks...
         </div>
       ) : (
         <>
-          <DataTable columns={columns} data={tasks} />
+          <DataTable columns={columns} data={displayRows} />
           <Pagination
             page={page}
             totalPages={totalPages}
@@ -300,6 +370,7 @@ export default function Tasks() {
               type="date"
               value={formData.dueDate}
               disabled={viewMode}
+              min={editingTaskId ? undefined : todayIso}
               className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400"
               onChange={(e) => setFormData({ ...formData, dueDate: e.target.value })}
             />
@@ -314,6 +385,15 @@ export default function Tasks() {
             />
 
             {/* Case Dropdown - only admin/senior associate may move a task to a different case */}
+            {!viewMode && (isAdminUser || isSeniorAssociate) && (
+              <input
+                type="text"
+                placeholder="Search cases..."
+                value={caseSearchTerm}
+                onChange={(e) => setCaseSearchTerm(e.target.value)}
+                className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none text-sm"
+              />
+            )}
             <select
               value={formData.caseDetails.id}
               disabled={viewMode || !(isAdminUser || isSeniorAssociate)}
@@ -327,7 +407,7 @@ export default function Tasks() {
               required
             >
               <option value="">Select Case</option>
-              {cases.map((c) => (
+              {filteredCases.map((c) => (
                 <option key={c.id} value={c.id}>
                   {c.caseNumber || c.id} - {c.plaintiff || "No Plaintiff"}
                 </option>

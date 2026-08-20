@@ -8,7 +8,10 @@ const formatBytes = (bytes) => {
   return kb < 1024 ? `${kb.toFixed(0)} KB` : `${(kb / 1024).toFixed(1)} MB`;
 };
 
-export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
+// initialMode: "view" (default) | "edit" | "upload" - lets callers (e.g. the
+// Follow-up List's View/Edit/Upload action buttons) open straight into the
+// relevant mode instead of always landing on the read-only view first.
+export default function NoticeDetailModal({ notice, onClose, onUpdated, initialMode = "view" }) {
   const [whatsapp, setWhatsapp] = useState(null);
   const [uploadingDoc, setUploadingDoc] = useState(false);
   const [uploadingReceipt, setUploadingReceipt] = useState(false);
@@ -18,6 +21,7 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
   const [isEditMode, setIsEditMode] = useState(false);
   const [editForm, setEditForm] = useState({});
   const [saving, setSaving] = useState(false);
+  const uploadInputRef = React.useRef(null);
 
   useEffect(() => {
     if (!notice?.caseDetails?.id) return;
@@ -120,6 +124,12 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
       suitStatus: notice.suitStatus || "Not Filed",
       clientSide: notice.clientSide || "Plaintiff",
       description: notice.description || "",
+      summary: notice.summary || "",
+      yourClient: notice.yourClient || "",
+      others: notice.others || "",
+      contactName: notice.contactName || "",
+      whatsappNumber: notice.whatsappNumber || "",
+      email: notice.email || "",
     });
     setIsEditMode(true);
   };
@@ -128,6 +138,15 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
     const { name, value } = e.target;
     setEditForm((prev) => ({ ...prev, [name]: value }));
   };
+
+  useEffect(() => {
+    if (initialMode === "edit") {
+      openEdit();
+    } else if (initialMode === "upload") {
+      uploadInputRef.current?.click();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialMode]);
 
   const handleSaveEdit = async () => {
     setSaving(true);
@@ -149,9 +168,13 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
       subtitle: `${notice.caseDetails?.plaintiff || ""} vs ${notice.caseDetails?.defendant || ""}`,
       sections: [
         { fields: [
-          { label: "From (Plaintiff)", value: notice.caseDetails?.plaintiff },
-          { label: "To (Defendant)", value: notice.caseDetails?.defendant },
+          { label: "From (Plaintiff / Appellant / Petitioner / Applicant / Complainant)", value: notice.caseDetails?.plaintiff },
+          { label: "To (Defendant / Respondent / Non-Applicant / Accused)", value: notice.caseDetails?.defendant },
           { label: "Client Side", value: notice.clientSide },
+        ] },
+        { fields: [
+          { label: "Your Client", value: notice.yourClient },
+          { label: "Others", value: notice.others },
         ] },
         { fields: [
           { label: "Courier", value: notice.courierName },
@@ -223,7 +246,7 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
             )}
             <label className="px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700 cursor-pointer">
               {uploadingDoc ? "Uploading..." : "Upload doc"}
-              <input type="file" className="hidden" onChange={handleUploadDocument} disabled={uploadingDoc} />
+              <input ref={uploadInputRef} type="file" className="hidden" onChange={handleUploadDocument} disabled={uploadingDoc} />
             </label>
             <button onClick={handlePrint} className="px-4 py-2 text-xs font-bold text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-700">Print</button>
             {!isDelivered && (
@@ -296,15 +319,46 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
                   <div>
                     <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Client Side</label>
                     <select name="clientSide" value={editForm.clientSide} onChange={handleEditChange} className="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500">
-                      <option value="Plaintiff">Plaintiff</option>
-                      <option value="Defendant">Defendant</option>
+                      <option value="Plaintiff">Plaintiff / Appellant / Petitioner / Applicant / Complainant</option>
+                      <option value="Defendant">Defendant / Respondent / Non-Applicant / Accused</option>
                     </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Your Client</label>
+                    <input name="yourClient" value={editForm.yourClient} onChange={handleEditChange} className="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Others</label>
+                    <input name="others" value={editForm.others} onChange={handleEditChange} className="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500" />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Name</label>
+                    <input name="contactName" value={editForm.contactName} onChange={handleEditChange} className="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">WhatsApp Number</label>
+                    <input name="whatsappNumber" value={editForm.whatsappNumber} onChange={handleEditChange} className="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Email ID</label>
+                    <input type="email" name="email" value={editForm.email} onChange={handleEditChange} className="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500" />
                   </div>
                 </div>
 
                 <div>
                   <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Subject / Description</label>
                   <textarea name="description" value={editForm.description} onChange={handleEditChange} className="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 h-24" />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Summary</label>
+                  <textarea name="summary" value={editForm.summary} onChange={handleEditChange} className="w-full p-2.5 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 h-16" />
                 </div>
 
                 <div className="flex justify-end gap-2 pt-2">
@@ -322,11 +376,11 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
 
               <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
                 <div>
-                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">From (Plaintiff)</p>
+                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">From (Plaintiff / Appellant / Petitioner / Applicant / Complainant)</p>
                   <p className="font-semibold text-gray-900 dark:text-gray-100">{notice.caseDetails?.plaintiff || "-"}</p>
                 </div>
                 <div>
-                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">To (Defendant)</p>
+                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">To (Defendant / Respondent / Non-Applicant / Accused)</p>
                   <p className="font-semibold text-gray-900 dark:text-gray-100">{notice.caseDetails?.defendant || "-"}</p>
                 </div>
                 <div>
@@ -334,6 +388,32 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
                   {notice.clientSide ? (
                     <span className="inline-block mt-0.5 px-2 py-0.5 text-xs font-bold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 rounded">{notice.clientSide}</span>
                   ) : <p className="text-gray-400 dark:text-gray-400">-</p>}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                <div>
+                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">Your Client</p>
+                  <p className="font-semibold text-gray-900 dark:text-gray-100">{notice.yourClient || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">Others</p>
+                  <p className="font-semibold text-gray-900 dark:text-gray-100">{notice.others || "-"}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-3 gap-4 mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                <div>
+                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">Name</p>
+                  <p className="font-medium text-gray-800 dark:text-gray-100">{notice.contactName || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">WhatsApp Number</p>
+                  <p className="font-medium text-gray-800 dark:text-gray-100">{notice.whatsappNumber || "-"}</p>
+                </div>
+                <div>
+                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">Email ID</p>
+                  <p className="font-medium text-gray-800 dark:text-gray-100">{notice.email || "-"}</p>
                 </div>
               </div>
 
@@ -358,6 +438,13 @@ export default function NoticeDetailModal({ notice, onClose, onUpdated }) {
                 <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">Subject</p>
                 <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">{notice.description || "No description available"}</p>
               </div>
+
+              {notice.summary && (
+                <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-700">
+                  <p className="text-[10px] uppercase text-gray-400 dark:text-gray-400 font-bold">Summary</p>
+                  <p className="text-sm text-gray-700 dark:text-gray-300 mt-1">{notice.summary}</p>
+                </div>
+              )}
             </div>
             )}
 

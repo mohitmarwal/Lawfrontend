@@ -21,6 +21,7 @@ export default function AllNotices({ embedded = false }) {
   const [error, setError] = useState("");
   const [showColVisibility, setShowColVisibility] = useState(false);
   const [selectedNotice, setSelectedNotice] = useState(null);
+  const [modalMode, setModalMode] = useState("view");
 
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(20);
@@ -140,12 +141,14 @@ export default function AllNotices({ embedded = false }) {
     });
   };
 
-  const openDetails = (notice) => {
+  const openDetails = (notice, mode = "view") => {
+    setModalMode(mode);
     setSelectedNotice(notice);
   };
 
   const closeDetails = () => {
     setSelectedNotice(null);
+    setModalMode("view");
   };
 
   return (
@@ -207,8 +210,8 @@ export default function AllNotices({ embedded = false }) {
                 {visibleColumns.caseNumber && <th className="p-3">Case Number</th>}
                 {visibleColumns.offFileNo && <th className="p-3 w-24">Office File No.</th>}
                 {visibleColumns.referenceNo && <th className="p-3">Reference No.</th>}
-                {visibleColumns.plaintiff && <th className="p-3">Plaintiff / Appellant</th>}
-                {visibleColumns.defendant && <th className="p-3">Defendant / Respondent</th>}
+                {visibleColumns.plaintiff && <th className="p-3">Plaintiff / Appellant / Petitioner / Applicant / Complainant</th>}
+                {visibleColumns.defendant && <th className="p-3">Defendant / Respondent / Non-Applicant / Accused</th>}
                 {visibleColumns.noticeDate && <th className="p-3">Notice Date</th>}
                 {visibleColumns.dispatchDate && <th className="p-3">Dispatch Date</th>}
                 {visibleColumns.courier && <th className="p-3">Courier & Tracking</th>}
@@ -250,13 +253,27 @@ export default function AllNotices({ embedded = false }) {
                       </td>
                     )}
                     {visibleColumns.action && (
-                      <td className="p-3 text-center print:hidden">
-                        <button
-                          onClick={() => openDetails(n)}
-                          className="text-purple-700 hover:underline font-bold dark:text-purple-400"
-                        >
-                          View Details
-                        </button>
+                      <td className="p-3 text-center print:hidden" onClick={(e) => e.stopPropagation()}>
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => openDetails(n, "view")}
+                            className="text-purple-700 hover:underline font-bold dark:text-purple-400"
+                          >
+                            View
+                          </button>
+                          <button
+                            onClick={() => openDetails(n, "edit")}
+                            className="text-purple-700 hover:underline font-bold dark:text-purple-400"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => openDetails(n, "upload")}
+                            className="text-purple-700 hover:underline font-bold dark:text-purple-400"
+                          >
+                            Upload
+                          </button>
+                        </div>
                       </td>
                     )}
                   </tr>
@@ -279,6 +296,7 @@ export default function AllNotices({ embedded = false }) {
       {selectedNotice && (
         <NoticeDetailModal
           notice={selectedNotice}
+          initialMode={modalMode}
           onClose={closeDetails}
           onUpdated={(updated) => { setSelectedNotice(updated); fetchNotices(); }}
         />

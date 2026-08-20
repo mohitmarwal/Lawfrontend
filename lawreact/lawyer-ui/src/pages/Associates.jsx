@@ -17,7 +17,7 @@ export default function Associates() {
   const isSeniorAssociate = currentUser?.role?.toLowerCase() === "senior_associate";
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [formData, setFormData] = useState({
-    name: "", surname: "", email: "", password: "", phone: "", role: "associate", client: { id: "" }
+    name: "", surname: "", email: "", password: "", phone: "", whatsapp: "", role: "associate", client: { id: "" }
   });
   const [clientsList, setClientsList] = useState([]);
   const [associates, setAssociates] = useState([]);
@@ -118,7 +118,7 @@ export default function Associates() {
       const payload = formData.role === "client" ? formData : rest;
       await axiosInstance.post("/api/users", payload);
       setIsModalOpen(false);
-      setFormData({ name: "", surname: "", email: "", password: "", phone: "", role: "associate", client: { id: "" } });
+      setFormData({ name: "", surname: "", email: "", password: "", phone: "", whatsapp: "", role: "associate", client: { id: "" } });
       fetchAssociates();
     } catch (err) {
       console.error(err);
@@ -282,6 +282,7 @@ export default function Associates() {
             <input type="email" placeholder="Email" value={formData.email} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, email: e.target.value })} required />
             <input type="password" placeholder="Password" value={formData.password} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, password: e.target.value })} required minLength={4} autoComplete="new-password" />
             <input placeholder="Phone" value={formData.phone} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, phone: e.target.value })} />
+            <input placeholder="WhatsApp Number" value={formData.whatsapp} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none" onChange={e => setFormData({ ...formData, whatsapp: e.target.value })} required />
             <select value={formData.role} disabled={!isAdminUser} className="w-full border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 p-2 rounded focus:ring-2 focus:ring-purple-500 outline-none disabled:bg-gray-100 disabled:text-gray-500 dark:disabled:bg-gray-700 dark:disabled:text-gray-400" onChange={e => setFormData({ ...formData, role: e.target.value })}>
               <option value="associate">Associate</option>
               {isAdminUser && <option value="senior_associate">Senior Associate</option>}

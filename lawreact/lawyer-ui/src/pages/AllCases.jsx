@@ -6,6 +6,7 @@ import CaseDocuments from "../components/CaseDocuments";
 import { generateCaseReport } from "../utils/caseReport";
 import { NEW_UI } from "../config/ui";
 import { printTable, printSections } from "../utils/printTable";
+import { formatDateDDMMYY } from "../utils/formatDate";
 import AddNewCase from "./AddNewCase";
 import CaseForAParticularDate from "./CaseForAParticularDate";
 import CaseBetweenDates from "./CaseBetweenDates";
@@ -295,7 +296,7 @@ export default function AllCases() {
         </div>
         {NEW_UI && (
           <div className="flex flex-wrap gap-1.5 print:hidden">
-            <button onClick={() => setView("new")} className={toolButtonClass("new")}>+ New case</button>
+            <button onClick={() => setView("new")} className={toolButtonClass("new")}>+ Add New Case</button>
             <button onClick={() => setView("list")} className={toolButtonClass("list")}>Cases list</button>
             <button onClick={() => setView("particular-date")} className={toolButtonClass("particular-date")}>Particular date</button>
             <button onClick={() => setView("between-dates")} className={toolButtonClass("between-dates")}>Between dates</button>
@@ -423,14 +424,14 @@ export default function AllCases() {
                         </td>
                       )}
                       {visibleColumns.court && <td className="p-3 font-medium text-gray-800 dark:text-gray-100 ">{row.court?.name || row.courtId || row.courtName}</td>}
-                      {visibleColumns.prevDate && <td className="p-3 text-gray-500 dark:text-gray-400 ">{row.previousDate || "N/A"}</td>}
-                      {visibleColumns.nextDate && <td className="p-3 font-bold text-gray-900 dark:text-gray-100">{row.nextDate || "N/A"}</td>}
+                      {visibleColumns.prevDate && <td className="p-3 text-gray-500 dark:text-gray-400 ">{formatDateDDMMYY(row.previousDate) || "N/A"}</td>}
+                      {visibleColumns.nextDate && <td className="p-3 font-bold text-gray-900 dark:text-gray-100">{formatDateDDMMYY(row.nextDate) || "N/A"}</td>}
                       {visibleColumns.status && (
                         <td className="p-3">
                           <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] uppercase tracking-wider ${
                             isDisposed ? "bg-gray-100 dark:bg-gray-900/40 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700" : "bg-amber-50 dark:bg-amber-900/40 text-amber-700 dark:text-amber-300 border border-amber-200 dark:border-amber-800"
                           }`}>
-                            {isDisposed ? "Disposed of" : "Pending"}
+                            {isDisposed ? "Disposed" : "Active"}
                           </span>
                         </td>
                       )}
@@ -513,10 +514,10 @@ export default function AllCases() {
                 <div className="space-y-4">
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Case Number</label>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Court Case Number</label>
                       <input
                         name="caseNumber" value={editForm.caseNumber || ""} onChange={handleEditChange}
-                        className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Case Number"
+                        className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Court Case Number"
                       />
                     </div>
                     <div>
@@ -530,17 +531,31 @@ export default function AllCases() {
 
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Plaintiff</label>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Plaintiff / Appellant / Petitioner / Applicant / Complainant</label>
                       <input
                         name="plaintiff" value={editForm.plaintiff || ""} onChange={handleEditChange}
-                        className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Plaintiff"
+                        className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Plaintiff / Appellant / Petitioner / Applicant / Complainant"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Defendant</label>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Defendant / Respondent / Non-Applicant / Accused</label>
                       <input
                         name="defendant" value={editForm.defendant || ""} onChange={handleEditChange}
-                        className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Defendant"
+                        className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Defendant / Respondent / Non-Applicant / Accused"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Your Client</label>
+                      <input
+                        name="yourClient" value={editForm.yourClient || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Other</label>
+                      <input
+                        name="otherParty" value={editForm.otherParty || ""} onChange={handleEditChange}
+                        className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                       />
                     </div>
                   </div>
@@ -597,6 +612,10 @@ export default function AllCases() {
                     </div>
                   </div>
 
+                  {/* Case Type / Matter Type / Limitation Date - hidden from
+                      the UI per QA request; state/payload wiring stays
+                      intact (see AddNewCase.jsx for the same treatment). */}
+                  {false && (
                   <div className="grid grid-cols-3 gap-4">
                     <div>
                       <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Case Type</label>
@@ -620,12 +639,13 @@ export default function AllCases() {
                       />
                     </div>
                   </div>
+                  )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Description</label>
+                    <label className="block text-xs font-semibold text-gray-600 dark:text-gray-300 mb-1">Case Summary</label>
                     <textarea
                       name="description" value={editForm.description || ""} onChange={handleEditChange}
-                      className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent h-28" placeholder="Description"
+                      className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent h-28" placeholder="Case Summary"
                     />
                   </div>
 
@@ -636,7 +656,7 @@ export default function AllCases() {
                       className="w-full p-3 border border-gray-300 dark:border-gray-600 bg-white dark:bg-gray-800 text-gray-900 dark:text-gray-100 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                     >
                       <option value="">Select Status</option>
-                      <option value="Pending">Pending</option>
+                      <option value="Pending">Active</option>
                       <option value="Disposed">Disposed</option>
                     </select>
                   </div>
@@ -646,7 +666,7 @@ export default function AllCases() {
                 <div className="space-y-6">
                   <div className="grid grid-cols-2 gap-6">
                     <div>
-                      <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Case Number</p>
+                      <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Court Case Number</p>
                       <p className="font-medium text-lg">{selectedCase.caseNumber || "-"}</p>
                     </div>
                     <div>
@@ -657,23 +677,31 @@ export default function AllCases() {
 
                   <div className="grid grid-cols-2 gap-6">
                     <div>
-                      <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Plaintiff</p>
+                      <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Plaintiff / Appellant / Petitioner / Applicant / Complainant</p>
                       <p className="font-medium text-lg">{selectedCase.plaintiff}</p>
                     </div>
                     <div>
-                      <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Defendant</p>
+                      <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Defendant / Respondent / Non-Applicant / Accused</p>
                       <p className="font-medium text-lg">{selectedCase.defendant}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Your Client</p>
+                      <p className="font-medium text-lg">{selectedCase.yourClient || "-"}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Other</p>
+                      <p className="font-medium text-lg">{selectedCase.otherParty || "-"}</p>
                     </div>
                   </div>
 
                   <div className="grid grid-cols-2 gap-6">
                     <div>
                       <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Filing Date</p>
-                      <p>{selectedCase.filingDate || "-"}</p>
+                      <p>{formatDateDDMMYY(selectedCase.filingDate) || "-"}</p>
                     </div>
                     <div>
                       <p className="text-xs uppercase text-gray-500 dark:text-gray-400 ">Next Date</p>
-                      <p className="font-bold text-lg">{selectedCase.nextDate || "-"}</p>
+                      <p className="font-bold text-lg">{formatDateDDMMYY(selectedCase.nextDate) || "-"}</p>
                     </div>
                   </div>
 
